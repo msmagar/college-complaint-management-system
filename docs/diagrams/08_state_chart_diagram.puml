@@ -1,0 +1,29 @@
+@startuml
+!pragma layout smetana
+
+[*] --> pending
+
+pending --> assigned : assign
+pending --> escalated : SLA breach / manual escalate
+pending --> rejected : reject
+
+assigned --> in_progress : start work
+assigned --> escalated : escalate
+assigned --> rejected : reject
+
+in_progress --> resolved : resolve
+in_progress --> escalated : escalate
+in_progress --> rejected : reject
+
+escalated --> assigned : re-assign
+escalated --> in_progress : continue work
+escalated --> resolved : resolve
+escalated --> rejected : reject
+
+resolved --> closed : close
+rejected --> closed : close
+
+resolved --> pending : reopen [reopen_count < 2]
+rejected --> pending : reopen [reopen_count < 2]
+closed --> pending : reopen [reopen_count < 2]
+@enduml

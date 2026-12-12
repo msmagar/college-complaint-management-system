@@ -1,0 +1,33 @@
+{% extends "layout/base.html" %}
+{% block title %}Settings | AMM CMS{% endblock %}
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Settings</h1>
+        <p>Update profile and password settings.</p>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <h3>Account Settings</h3>
+    </div>
+    <div class="card-body">
+        <form method="post" class="form-grid form-two-col">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>Display Name
+                <input type="text" name="name" value="{{ current_user.name }}" minlength="2">
+            </label>
+            <label>Current Password
+                <input type="password" name="current_password" placeholder="Required only to change password">
+            </label>
+            <label>New Password
+                <input type="password" name="new_password" minlength="8" placeholder="Leave blank to keep current password">
+            </label>
+            <div class="form-actions full-span">
+                <button type="submit" class="btn btn-primary">Save Settings</button>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

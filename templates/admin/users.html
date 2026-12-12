@@ -1,0 +1,97 @@
+{% extends "layout/base.html" %}
+{% block title %}Admin Users | AMM CMS{% endblock %}
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>User Management</h1>
+        <p>Manage users with dedicated add/edit forms and soft-delete controls.</p>
+    </div>
+    <div class="inline-actions">
+        <a class="btn btn-primary" href="{{ url_for('admin.users_add') }}">Add User</a>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <h3>Filters</h3>
+    </div>
+    <div class="card-body">
+        <form method="get" class="filters-grid">
+            <input type="search" name="q" value="{{ filters.get('q', '') }}" placeholder="Search name or email">
+            <select name="role">
+                <option value="">All Roles</option>
+                {% for role in role_options %}
+                    <option value="{{ role }}" {% if filters.get('role') == role %}selected{% endif %}>{{ role|title }}</option>
+                {% endfor %}
+            </select>
+            <select name="active">
+                <option value="">All Status</option>
+                <option value="active" {% if filters.get('active') == 'active' %}selected{% endif %}>Active</option>
+                <option value="inactive" {% if filters.get('active') == 'inactive' %}selected{% endif %}>Inactive</option>
+            </select>
+            <button class="btn btn-secondary" type="submit">Apply</button>
+        </form>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <h3>User Directory</h3>
+    </div>
+    <div class="card-body">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Department</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                        <tr>
+                            <td>{{ user.name }}</td>
+                            <td>{{ user.email }}</td>
+                            <td>{{ user.role|title }}</td>
+                            <td>{{ user.department.department_name if user.department else 'Unassigned' }}</td>
+                            <td>
+                                <span class="badge {{ 'status-resolved' if user.is_active else 'status-rejected' }}">
+                                    {{ 'Active' if user.is_active else 'Inactive' }}
+                                </span>
+                            </td>
+                            <td>{{ user.created_at.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                <div class="inline-actions">
+                                    <a class="btn btn-secondary" href="{{ url_for('admin.users_edit', user_id=user.user_id) }}">Edit</a>
+                                    {% if user.is_active %}
+                                        <form method="post" action="{{ url_for('admin.users_soft_delete', user_id=user.user_id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button class="btn btn-danger" type="submit" data-confirm="Deactivate this user account?">Deactivate</button>
+                                        </form>
+                                    {% else %}
+                                        <form method="post" action="{{ url_for('admin.users_restore', user_id=user.user_id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button class="btn btn-success" type="submit" data-confirm="Restore this user account?">Restore</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">No users found for current filters.</div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

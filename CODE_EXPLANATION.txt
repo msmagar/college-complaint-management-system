@@ -1,0 +1,785 @@
+﻿College Complaint Management System
+Complete Code Explanation (File-by-File)
+
+Version: 1.0
+Scope: Full current codebase in g:\Project\college_cms
+
+====================================================================
+1) Architecture Overview
+====================================================================
+Technology stack:
+- Flask application server
+- SQLAlchemy ORM
+- Flask-Login session auth
+- Flask-Bcrypt password hashing
+- Flask-WTF CSRF protection
+- PostgreSQL with PL/pgSQL functions and triggers
+- Jinja templates + vanilla JS + modular CSS
+
+Code structure pattern:
+- app.py: application factory, middleware hooks, blueprint registration
+- config.py: centralized environment-driven settings
+- extensions.py: shared extension instances
+- models.py: ORM entities + domain helpers
+- routes/: controller logic grouped by module
+- templates/: view layer grouped by feature
+- static/: CSS and JS behavior
+- database/: SQL DDL, functions, triggers, seed
+
+Design principles used:
+- Role-based route protection
+- Workflow validation in both app and DB
+- Reusable helper utilities in routes/common.py
+- Thin templates (render only, no business logic)
+- Per-module blueprints
+
+====================================================================
+2) Application Boot Flow
+====================================================================
+File: app.py
+
+2.1 Imports
+- Standard libs: os, datetime, timedelta, Path
+- Flask + SQL + auth utilities
+- Project modules: Config, extensions, models, routes
+
+2.2 default_home_route_for_role(role)
+- Maps role to post-login landing endpoint:
+  - admin/authority -> admin.complaints_page
+  - staff -> staff.assigned_page
+  - student/faculty -> student.dashboard
+
+2.3 create_app()
+- Creates Flask app and loads Config
+- Ensures upload folder exists
+- Initializes db, bcrypt, csrf, login_manager
+
+2.4 login_manager.user_loader
+- Loads active user from DB by user_id
+- Rejects inactive users by filtering is_active=True
+
+2.5 before_request: enforce_security_policies()
+- Runs for each request
+- If unauthenticated: no timeout/session logic applied
+- For authenticated users:
+  - session.permanent = True
+  - checks inactivity against PERMANENT_SESSION_LIFETIME
+  - logs out and clears session on timeout
+  - updates session last_activity timestamp
+  - sets PostgreSQL session variable app.current_user_id via set_config()
+    so DB triggers/functions can capture actor id
+
+2.6 context_processor: inject_layout_context()
+- Injected template context values:
+  - now_year
+  - unread_notification_count
+  - current_path
+  - new_complaint_count
+  - ui_theme
+- new_complaint_count logic differs by role:
+  - student/faculty: own complaints in last 24h
+  - admin: all complaints in last 24h
+  - authority: department complaints in last 24h
+
+2.7 Root route /
+- Redirects authenticated users to role home endpoint
+- Redirects guest to login page
+
+2.8 Blueprint registration
+- /auth -> auth_bp
+- no prefix -> student_bp
+- /staff -> staff_bp
+- /admin -> admin_bp
+- no prefix -> notifications_bp
+
+2.9 CLI command: init-db
+- Reads and executes SQL scripts in order:
+  schema.sql -> functions.sql -> triggers.sql -> seed.sql (optional)
+- Uses raw DB connection and commit after each script
+- Rolls back on failure and surfaces Click exception
+
+2.10 CLI command: run-escalation
+- Calls Complaint.auto_escalate_pending_complaints()
+- Prints count
+
+2.11 Error handlers
+- 403, 404, 500 render corresponding templates
+
+2.12 Main runner
+- If run directly, starts Flask debug server
+
+====================================================================
+3) Configuration Layer
+====================================================================
+File: config.py
+
+Class: Config
+- SECRET_KEY: Flask secret
+- SQLALCHEMY_DATABASE_URI: DB URL from env
+- SQLALCHEMY_TRACK_MODIFICATIONS: disabled for performance
+- MAX_CONTENT_LENGTH: upload limit
+- UPLOAD_FOLDER: static/uploads path
+- SESSION_TIMEOUT_MINUTES + PERMANENT_SESSION_LIFETIME
+- WTF_CSRF_TIME_LIMIT = None (token not expiring by time)
+- Cookie hardening:
+  - REMEMBER_COOKIE_HTTPONLY
+  - SESSION_COOKIE_HTTPONLY
+  - SESSION_COOKIE_SAMESITE=Lax
+  - SESSION_COOKIE_SECURE configurable by env
+- SEND_FILE_MAX_AGE_DEFAULT: static cache age
+
+====================================================================
+4) Extension Registry
+====================================================================
+File: extensions.py
+
+Creates shared extension instances:
+- db = SQLAlchemy()
+- bcrypt = Bcrypt()
+- login_manager = LoginManager()
+- csrf = CSRFProtect()
+
+Login manager defaults:
+- login_view = auth.login
+- login message category = warning
+
+====================================================================
+5) Domain Model Layer
+====================================================================
+File: models.py
+
+5.1 Constants
+- USER_ROLES: student, faculty, staff, admin, authority
+- PRIORITY_LEVELS: low, medium, high
+- COMPLAINT_STATUSES: pending, assigned, in_progress, resolved, rejected, escalated, closed
+- STATUS_TRANSITIONS dict: finite-state transition matrix
+
+5.2 Department model
+Table: departments
+Fields:
+- department_id (PK)
+- department_name (unique)
+- email
+- created_at
+Relationships:
+- users
+- complaints
+
+5.3 User model
+Table: users
+Constraints:
+- role check constraint
+Fields:
+- user_id (PK)
+- name
+- email (unique/indexed)
+- password_hash
+- role
+- department_id FK
+- created_at, last_login
+- is_active
+Relationships:
+- department
+- submitted_complaints
+- assigned_complaints
+- assigned_by_actions
+- notifications
+Auth methods:
+- id property / get_id() for Flask-Login
+- set_password(password)
+- check_password(password)
+
+5.4 CategoryDepartmentMap model
+Table: category_department_map
+- category (PK)
+- department_id FK
+- relationship to department
+
+5.5 Complaint model
+Table: complaints
+Constraints:
+- priority check
+- status check
+Fields include:
+- complaint_id, complaint_code
+- title, description, category
+- priority, status
+- student_id, department_id
+- attachment_path
+- created_at, updated_at, last_status_change_at
+- assigned_at, resolved_at, closed_at
+- sla_due_at
+- reopen_count (0..2)
+- is_active (soft delete)
+- is_draft
+Relationships:
+- student, department
+- assignments
+- feedback (one-to-one)
+- history_entries
+- escalations
+Computed properties:
+- is_new: true if created in last 24h
+- aging_hours: current age in hours
+- is_overdue: true if SLA passed and complaint not closed/resolved/rejected
+Domain methods:
+- can_transition_to(new_status)
+- can_edit_by_owner() -> pending and no assignment
+- can_reopen() -> resolved/rejected/closed and reopen_count < 2
+Class method:
+- auto_escalate_pending_complaints()
+  - escalates pending complaints older than 3 days
+  - inserts ComplaintHistory and EscalationLog rows
+  - sends notifications to admin/authority users
+
+5.6 ComplaintAssignment model
+Table: complaint_assignments
+Fields:
+- assignment_id
+- complaint_id FK
+- staff_id FK
+- assigned_by FK
+- assigned_at
+- response
+- status
+- is_active
+- updated_at
+Relationships:
+- complaint
+- staff
+- assigner
+
+5.7 Feedback model
+Table: feedback
+Constraints:
+- rating 1..5
+- satisfaction_meter 0..100
+Fields:
+- feedback_id
+- complaint_id unique FK
+- rating
+- satisfaction_meter
+- comments
+- created_at
+Relationship:
+- complaint
+
+5.8 Notification model
+Table: notifications
+Fields:
+- id
+- user_id FK
+- complaint_id FK nullable
+- message
+- is_read
+- created_at
+Relationships:
+- user
+- complaint
+
+5.9 ComplaintHistory model
+Table: complaint_history
+Fields:
+- id
+- complaint_id FK
+- changed_by FK nullable
+- old_status
+- new_status
+- changed_at
+- note
+Relationships:
+- complaint
+- actor
+
+5.10 EscalationLog model
+Table: escalation_log
+Fields:
+- id
+- complaint_id FK
+- escalated_at
+- reason
+- escalated_by FK
+- sla_breach_hours
+Relationships:
+- complaint
+- actor
+
+5.11 AuditLog model
+Table: audit_logs
+Fields:
+- id
+- actor_id
+- action
+- entity_name
+- entity_id
+- extra_data mapped to SQL column metadata (JSON)
+- created_at
+Relationship:
+- actor
+
+====================================================================
+6) Shared Route Utilities
+====================================================================
+File: routes/common.py
+
+Purpose:
+Central utilities to avoid duplicate code in blueprints.
+
+Major constants:
+- EMAIL_PATTERN regex
+- ALLOWED_FILE_EXTENSIONS
+- ROLE_HOME_ENDPOINT map
+- PRIORITY_KEYWORDS map for keyword-based priority suggestion
+
+Functions:
+- role_required(*roles): decorator built on login_required + role check
+- is_valid_email(email): regex email validation
+- normalize_text(value): safe trimming and string conversion
+- to_int_or_none(value): defensive integer parser
+- save_attachment(file_storage): secure upload with extension whitelist and UUID filename
+- suggest_priority(title, description): keyword classifier high/medium/low
+- infer_department_id_from_category(category): category to department lookup
+- calculate_sla_due_at(priority): 24h/48h/72h SLA based on priority
+- transition_allowed_for_role(complaint, new_status, actor): role-aware transition checker
+- add_complaint_history(...): inserts ComplaintHistory row
+- notify_users(user_ids, message, complaint_id): inserts Notification rows
+- admin_and_authority_user_ids(department_id=None): fetches target management user ids
+
+====================================================================
+7) Authentication Blueprint
+====================================================================
+File: routes/auth.py
+Blueprint: auth_bp
+
+Route: /auth/login [GET, POST]
+- GET: renders login page
+- POST:
+  - validates email/password
+  - fetches active user by email
+  - verifies bcrypt hash
+  - updates last_login
+  - login_user()
+  - stores last_activity in session
+  - redirects by role
+
+Route: /auth/register [GET, POST]
+- allowed self-registration roles: student/faculty/staff
+- validates name, email, password length, role, unique email
+- creates user and hashes password
+- redirects to login
+
+Route: /auth/logout
+- requires login
+- logout_user + session.clear
+
+====================================================================
+8) Student Blueprint
+====================================================================
+File: routes/student.py
+Blueprint: student_bp
+
+Private helpers:
+- _redirect_non_student_roles(): reroute admin/authority/staff away from student dashboard
+- _complaint_accessible_to_current_user(complaint): access control by role + assignment
+
+Route: /dashboard
+- student/faculty dashboard summary
+- status aggregation with SQL group by
+- resolution rate and avg resolution hours
+- latest complaints list
+
+Route: /complaints/new [GET, POST]
+- complaint create and draft workflow
+- supports edit existing draft by query param draft_id
+- validates title/description when submitting final
+- infers category and priority
+- saves optional attachment
+- sets SLA, status, is_draft
+- adds history + notifications on final submit
+
+Route: /complaints/my
+- list current user's active complaints
+- supports status filter + keyword search
+
+Route: /complaints/<complaint_id>
+- loads complaint with relationships
+- checks permission by role/owner/assignment
+- shows assignment and history timeline
+
+Route: /complaints/<id>/edit [POST]
+- updates complaint only when can_edit_by_owner()
+
+Route: /complaints/<id>/delete [POST]
+- soft delete by setting is_active=False
+
+Route: /complaints/<id>/feedback [POST]
+- allowed only if complaint resolved/closed
+- validates rating and satisfaction meter
+- upserts feedback
+- notifies admin/authority
+
+Route: /complaints/<id>/reopen [POST]
+- checks reopen eligibility and count
+- moves status to pending
+- increments reopen_count
+- resets close/resolve timestamps
+- recalculates SLA
+- logs history and notifies management
+
+Route: /settings [GET, POST]
+- profile name update
+- password change with current password validation
+- theme set in session
+
+====================================================================
+9) Staff Blueprint
+====================================================================
+File: routes/staff.py
+Blueprint: staff_bp
+
+Route: /staff/assigned
+- shows assignments for current staff only
+- filters by status and search text
+- computes workload/high-priority/overdue/open counts
+
+Route: /staff/assigned/<complaint_id>/status [POST]
+- quick update for one assigned complaint
+- validates transition via transition_allowed_for_role
+- updates complaint + assignment
+- appends note and adds history
+- notifies student and admin/authority
+
+Route: /staff/assigned/bulk-update [POST]
+- parses selected assignment IDs
+- validates per complaint transition
+- updates valid ones, skips invalid transitions
+- creates history + notification for each updated complaint
+
+====================================================================
+10) Admin Blueprint
+====================================================================
+File: routes/admin.py
+Blueprint: admin_bp
+
+Helper: _scoped_complaints_query()
+- base complaint query with relationships and is_active filter
+- authority gets department scope restriction
+
+Helper: _scoped_staff_query()
+- base assignee query (staff/authority)
+- authority restricted to own department
+
+Helper: _apply_filters(query)
+- applies status, priority, department, date, and keyword filters from request args
+
+Helper: _compute_summary(base_query)
+- computes total, status counts, high_priority, overdue, avg resolution hours
+- computes 30-day trend versus previous 30-day window
+
+Route: /admin/complaints
+- runs DB auto-escalation function first
+- loads filtered complaints + summary + staff/departments
+
+Route: /admin/complaints/<id>/assign [POST]
+- validates assignee
+- enforces authority department scope
+- validates transition to assigned
+- creates assignment and updates complaint status/timestamps
+- adds history and notifications
+
+Route: /admin/complaints/<id>/status [POST]
+- updates status for admin/authority
+- validates transition and department restrictions
+- inserts escalation log when escalated
+- adds history and student notification
+
+Route: /admin/users [GET] (admin only)
+- user management page
+
+Route: /admin/users/create [POST] (admin only)
+- validates and creates user
+
+Route: /admin/users/<id>/update [POST] (admin only)
+- updates role, department, active flag
+
+Route: /admin/departments/create [POST] (admin only)
+- creates department with validation
+
+Route: /admin/reports [GET]
+- applies complaint filters
+- computes totals and grouped summaries
+- calls SQL monthly_complaint_statistics(year)
+- renders report with chart data
+
+Route: /admin/reports/export.csv [GET]
+- exports filtered complaint rows to CSV
+
+====================================================================
+11) Notifications Blueprint
+====================================================================
+File: routes/notifications.py
+Blueprint: notifications_bp
+
+Route: /notifications [GET]
+- loads all or unread notifications for current user
+- computes unread count
+
+Route: /notifications/<id>/read [POST]
+- marks single notification read
+
+Route: /notifications/read-all [POST]
+- bulk marks unread notifications read
+
+====================================================================
+12) Database DDL and SQL Logic
+====================================================================
+
+12.1 File: database/schema.sql
+- Creates all core tables
+- Includes constraints and indexes
+- Adds pgcrypto extension for crypt()/gen_salt used by seed
+
+Tables created:
+- departments
+- users
+- category_department_map
+- complaints
+- complaint_assignments
+- feedback
+- notifications
+- complaint_history
+- escalation_log
+- audit_logs
+
+Important constraints:
+- role check on users
+- priority/status checks on complaints
+- reopen_count range check
+- rating and satisfaction checks on feedback
+
+Indexes:
+- users email, role
+- complaints status, created_at, is_active, priority
+- notifications user+unread
+- history complaint+changed_at
+- escalation complaint_id
+
+12.2 File: database/functions.sql
+Defined functions:
+- generate_complaint_code()
+  Generates code CMP<YYMM><sequence>
+
+- auto_assign_department_by_category(category)
+  Category to department mapping
+
+- auto_priority_by_keywords(title, description)
+  Regex keyword classifier
+
+- sla_due_from_priority(priority)
+  Returns SLA deadline timestamp
+
+- set_complaint_defaults() [trigger function]
+  On insert: complaint code, priority, department, SLA, status defaults
+
+- validate_status_transition() [trigger function]
+  Enforces finite state transitions including reopen rule
+
+- update_complaint_timestamps() [trigger function]
+  Maintains updated_at and status-dependent timestamps
+
+- log_status_change_to_history() [trigger function]
+  Inserts history row when status changes, actor from app.current_user_id
+
+- sync_assignment_status() [trigger function]
+  Sets complaint status to assigned on assignment insert
+
+- log_feedback_history() [trigger function]
+  Inserts feedback timeline row
+
+- auto_escalate_pending_complaints()
+  Escalates complaints pending > 3 days and logs/notifications
+
+- monthly_complaint_statistics(year)
+  Returns monthly totals and status distribution with avg resolution
+
+12.3 File: database/triggers.sql
+Binds functions to table events:
+- BEFORE INSERT complaints -> set_complaint_defaults
+- BEFORE UPDATE OF status complaints -> validate_status_transition
+- BEFORE UPDATE complaints -> update_complaint_timestamps
+- AFTER UPDATE OF status complaints -> log_status_change_to_history
+- AFTER INSERT complaint_assignments -> sync_assignment_status
+- AFTER INSERT feedback -> log_feedback_history
+
+12.4 File: database/seed.sql
+- Inserts default departments
+- Inserts category-to-department mappings
+- Inserts seed users with hashed passwords via crypt()
+- Inserts sample complaints and assignments
+- Inserts initial history and notification rows
+
+====================================================================
+13) Template Layer (Jinja)
+====================================================================
+
+13.1 Layout templates
+- templates/layout/base.html
+  Shared shell, toast rendering, breadcrumb rendering, global confirm modal, script includes.
+
+- templates/layout/sidebar.html
+  Role-aware navigation links and badges.
+
+- templates/layout/navbar.html
+  Sidebar toggle, quick search, bell button, profile dropdown.
+
+13.2 Auth templates
+- templates/auth/login.html
+  Email/password form with CSRF.
+
+- templates/auth/register.html
+  User registration form with role/department.
+
+13.3 Student/faculty templates
+- templates/dashboard/index.html
+  Dashboard cards + recent complaints + card counter animation script.
+
+- templates/complaints/new.html
+  Multi-field complaint form with draft controls and char counter target.
+
+- templates/complaints/my.html
+  Complaint list with filter/search and status badges.
+
+- templates/complaints/detail.html
+  Full detail, SLA/aging cards, timeline, assignment table, action forms, feedback section.
+
+13.4 Staff template
+- templates/dashboard/staff_assigned.html
+  Workload summary, filters, bulk update table, row-level quick update forms.
+
+13.5 Admin templates
+- templates/admin/complaints.html
+  Filter panel, summary cards, assign/status update forms per complaint row.
+
+- templates/admin/users.html
+  Create user, create department, update user table.
+
+- templates/admin/reports.html
+  Filter form, stat cards, CSS-based chart bars, department table, CSV export.
+
+13.6 Shared module templates
+- templates/dashboard/notifications.html
+  Notification list and read actions.
+
+- templates/dashboard/settings.html
+  Profile, theme, and password update form.
+
+13.7 Error templates
+- templates/errors/403.html
+- templates/errors/404.html
+- templates/errors/500.html
+All provide authenticated and guest-friendly fallback blocks.
+
+====================================================================
+14) Frontend JavaScript
+====================================================================
+
+14.1 File: static/js/ui.js
+Functions:
+- initSidebarState(): persists collapsed sidebar in localStorage
+- initProfileDropdown(): toggles and closes profile menu
+- initButtonRipple(): visual ripple on button click
+- openConfirmModal()/closeConfirmModal(): central modal control
+- initConfirmActions(): intercepts elements with data-confirm and confirms action
+- initFormLoadingState(): adds loading state to submit buttons
+- initCharacterCounter(): live char count for textareas
+- initDraftSaving(): local draft autosave/restore for complaint form
+- initQuickSearch(): Enter key redirects with q query parameter
+
+14.2 File: static/js/notifications.js
+- Removes unread style on mark-read click
+- Recomputes top bell unread badge
+
+====================================================================
+15) Frontend CSS
+====================================================================
+
+15.1 File: static/css/base.css
+- Core design tokens (CSS variables)
+- Light/dark theme variable sets
+- App shell grid layout
+- Sidebar style
+- Topbar + icon buttons
+- Content spacing and responsive breakpoints
+
+15.2 File: static/css/components.css
+- Cards, tables, badges, status colors
+- Priority strips and fire label
+- Forms, grid utilities, buttons
+- File input button styling
+- Timeline, notifications, modals, toasts
+- Utility class .full-span
+
+15.3 File: static/css/animations.css
+- pageIn/cardIn/spin/shimmer/ripple keyframes
+- animation helper classes
+
+====================================================================
+16) Data and Control Flow (End-to-End Example)
+====================================================================
+Example: Student submits complaint
+1. User fills form at /complaints/new
+2. student.py validates input and saves Complaint
+3. common.py infers department and SLA
+4. DB trigger set_complaint_defaults() ensures fallback defaults
+5. History row is added
+6. Notification rows are added for admin/authority
+7. Student tracks complaint at /complaints/my and /complaints/<id>
+
+Example: Staff resolves complaint
+1. Staff updates status in /staff/assigned
+2. route validates transition_allowed_for_role()
+3. complaint and assignment statuses updated
+4. DB trigger validate_status_transition() re-validates
+5. DB trigger update_complaint_timestamps() updates resolved_at etc.
+6. history + notifications created
+
+====================================================================
+17) Security Implementation Summary
+====================================================================
+- Passwords are never stored in plaintext
+- CSRF tokens are required in forms
+- Route protection uses Flask-Login + role decorator
+- Session inactivity timeout is enforced server-side
+- Inputs are normalized and type-checked
+- File uploads are extension-restricted and securely named
+- SQL injection exposure reduced by ORM and parameterized SQL
+
+====================================================================
+18) Performance and Reliability Notes
+====================================================================
+- Indexes added on common filter columns (status, created_at, email)
+- Filtering and summaries mostly done server-side with SQL queries
+- Notification and complaint counters computed in context processor
+- CLI script applies SQL in deterministic order
+
+====================================================================
+19) Known Current Limitations
+====================================================================
+- No pagination in large tables yet
+- No automated test suite included yet
+- No async task queue for heavy background jobs
+- Notification delivery is in-app only (no real email/SMS)
+- Some reports rely on in-memory aggregation after filtered query
+
+====================================================================
+20) Extension Points (How to Expand)
+====================================================================
+Recommended next additions:
+- Add pytest test suite for route and model logic
+- Add pagination for admin/staff lists
+- Add REST API layer (JSON) for mobile integration
+- Add real email notifications
+- Add role-based permission matrix table for finer control
+- Add audit logs writes on critical actions in routes
+
+End of complete code explanation.

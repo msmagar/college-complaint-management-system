@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-theme="{{ ui_theme if ui_theme else 'light' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AMM CMS{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+        <div class="app-shell" id="appShell">
+            {% include "layout/sidebar.html" %}
+            <main class="main-wrap">
+                {% include "layout/navbar.html" %}
+                <section class="content-wrap">
+                    <div class="content-container">
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                            {% if messages %}
+                                <div class="alert-stack">
+                                    {% for category, message in messages %}
+                                        {% set normalized = "danger" if category == "error" else category %}
+                                        <div class="alert alert-{{ normalized }}" data-flash-alert>{{ message }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        {% endwith %}
+                        {% if breadcrumbs %}
+                            <nav class="breadcrumb">
+                                {% for crumb_label, crumb_link in breadcrumbs %}
+                                    {% if crumb_link %}
+                                        <a href="{{ crumb_link }}">{{ crumb_label }}</a>
+                                        <span>/</span>
+                                    {% else %}
+                                        <span>{{ crumb_label }}</span>
+                                    {% endif %}
+                                {% endfor %}
+                            </nav>
+                        {% endif %}
+                        {% block content %}{% endblock %}
+                    </div>
+                </section>
+            </main>
+        </div>
+    {% else %}
+        <main class="guest-shell">
+            <div class="guest-container">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="alert-stack">
+                            {% for category, message in messages %}
+                                {% set normalized = "danger" if category == "error" else category %}
+                                <div class="alert alert-{{ normalized }}" data-flash-alert>{{ message }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+                {% block guest_content %}{% endblock %}
+            </div>
+        </main>
+    {% endif %}
+    <script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+</body>
+</html>

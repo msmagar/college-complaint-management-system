@@ -1,0 +1,178 @@
+College Complaint Management System
+Tools and Screens Guide (Workflow-Oriented)
+
+============================================================
+1) Login and Entry
+============================================================
+Screen: /auth/login
+- Tool: Login form
+- Result: Redirects by role
+  - student/faculty -> /dashboard
+  - staff -> /staff/assigned
+  - admin/authority -> /admin/complaints
+
+Screen: /auth/register
+- Tool: Registration form for student/faculty/staff
+
+
+============================================================
+2) Shared Navigation
+============================================================
+Left Sidebar (persistent):
+- Dashboard
+- New Complaint
+- My Complaints
+- Assigned Work (staff)
+- Admin Complaints / Users / Reports (admin/authority)
+- Notifications
+- Settings
+
+Top Navbar:
+- Quick search box
+- Notification bell with unread count
+- Profile dropdown (Settings + Logout)
+
+Breadcrumb:
+- Shows current navigation path on each page.
+
+
+============================================================
+3) Student/Faculty Workflow
+============================================================
+Step 1: /complaints/new
+- Tool: structured complaint form
+- Features:
+  - category suggestion list
+  - live description character counter
+  - draft saving (local browser storage + server draft mode)
+  - attachment upload
+
+Step 2: /complaints/my
+- Tool: complaint table with filters (status + search)
+- Indicators:
+  - NEW badge for complaints from last 24 hours
+  - priority strip and high-priority fire marker
+
+Step 3: /complaints/<id>
+- Tool: detailed view with timeline
+- Features:
+  - assignment trail
+  - edit (only pending + unassigned)
+  - soft delete (pending/unassigned)
+  - reopen (max 2 times)
+  - feedback + satisfaction meter after resolution
+
+
+============================================================
+4) Staff Workflow
+============================================================
+Screen: /staff/assigned
+- My Workload cards:
+  - total assigned
+  - open
+  - high priority
+  - overdue
+
+- Tools:
+  - status/search filters
+  - quick per-row status dropdown update
+  - bulk status update (select multiple rows)
+  - overdue highlighting
+
+
+============================================================
+5) Admin/Authority Workflow
+============================================================
+Screen: /admin/complaints
+- Tools:
+  - filter by status/priority/department/date/search
+  - assign complaints to staff
+  - update status (including escalate/close)
+  - confirmation modal for sensitive actions
+
+- Indicators:
+  - dashboard stat cards
+  - high priority and NEW visibility
+  - SLA/overdue awareness
+
+Authority scope:
+- Restricted to own department complaints/staff.
+
+
+============================================================
+6) User Management (Admin)
+============================================================
+Screen: /admin/users
+- Tools:
+  - create user
+  - update role/department/active-state per row
+  - create department
+
+
+============================================================
+7) Reports and Export
+============================================================
+Screen: /admin/reports
+- Tools:
+  - date range filter
+  - department filter
+  - priority filter
+  - year input
+  - CSV export
+
+- Visuals:
+  - animated counters
+  - CSS bar summaries (monthly/priority)
+  - department distribution table
+
+
+============================================================
+8) Notifications
+============================================================
+Screen: /notifications
+- Tools:
+  - unread-only mode
+  - mark single as read
+  - mark all as read
+
+- Notification bell:
+  - shows unread badge count globally
+
+
+============================================================
+9) Settings
+============================================================
+Screen: /settings
+- Tools:
+  - update display name
+  - optional password change
+  - theme toggle (light/dark)
+
+
+============================================================
+10) Status and Priority Legend
+============================================================
+Status colors:
+- Pending: yellow
+- Assigned: indigo
+- In Progress: blue
+- Resolved: green
+- Rejected: red
+- Escalated: purple
+- Closed: gray
+
+Priority strips:
+- High: red border + fire icon
+- Medium: orange border
+- Low: green border
+
+
+============================================================
+11) Recommended End-to-End Flow
+============================================================
+1. Student/Faculty creates complaint.
+2. Admin/Authority reviews and assigns.
+3. Staff updates through lifecycle.
+4. System escalates if pending > 3 days.
+5. Student/Faculty tracks and submits satisfaction feedback.
+6. Admin exports reports and reviews SLA performance.

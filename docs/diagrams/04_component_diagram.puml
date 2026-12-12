@@ -1,0 +1,32 @@
+@startuml
+!pragma layout smetana
+skinparam componentStyle rectangle
+
+component "Browser UI\n(Jinja HTML + CSS + minimal JS)" as UI
+component "Flask App\napp.py" as APP
+component "Auth Blueprint\nroutes/auth.py" as AUTH
+component "Student Blueprint\nroutes/student.py" as STUDENT
+component "Staff Blueprint\nroutes/staff.py" as STAFF
+component "Admin Blueprint\nroutes/admin.py" as ADMIN
+component "Shared Rules\nroutes/common.py" as COMMON
+component "ORM Models\nmodels.py" as MODELS
+database "PostgreSQL" as DB
+component "PL/pgSQL Functions + Triggers\n(database/*.sql)" as PLSQL
+component "File Storage\nstatic/uploads" as FILES
+
+UI --> APP : HTTP(S)
+APP --> AUTH
+APP --> STUDENT
+APP --> STAFF
+APP --> ADMIN
+AUTH --> MODELS
+STUDENT --> MODELS
+STAFF --> MODELS
+ADMIN --> MODELS
+STUDENT --> COMMON
+STAFF --> COMMON
+ADMIN --> COMMON
+MODELS --> DB
+DB --> PLSQL
+STUDENT --> FILES : attachments
+@enduml

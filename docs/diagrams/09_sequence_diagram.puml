@@ -1,0 +1,27 @@
+@startuml
+actor Admin
+participant Browser
+participant "Admin Route\n/admin/complaints/{id}/status" as Route
+participant "transition_allowed_for_role()" as Validator
+database PostgreSQL as DB
+participant "DB Triggers\n(validate + history log)" as Triggers
+participant "Detail Renderer\n/complaints/{id}" as View
+
+Admin -> Browser : Select status + submit
+Browser -> Route : POST status update
+Route -> Validator : validate transition + role
+Validator --> Route : allowed/blocked
+
+alt blocked
+  Route --> Browser : flash error + redirect /admin/complaints
+else allowed
+  Route -> DB : UPDATE complaints SET status=...
+  DB -> Triggers : BEFORE/AFTER UPDATE
+  Triggers -> DB : validate + insert complaint_history
+  Route -> DB : COMMIT
+  Route --> Browser : 302 redirect /complaints/{id}
+  Browser -> View : GET complaint detail
+  View -> DB : fetch complaint + history + assignment
+  View --> Browser : HTML with updated status
+end
+@enduml

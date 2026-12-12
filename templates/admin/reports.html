@@ -1,0 +1,127 @@
+{% extends "layout/base.html" %}
+{% block title %}Admin Reports | AMM CMS{% endblock %}
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Reports & Analytics</h1>
+        <p>Filter by date, department, and priority. Export insights to CSV.</p>
+    </div>
+    <div class="inline-actions">
+        <a class="btn btn-primary" href="/admin/reports/export.csv?{{ request.query_string.decode('utf-8') }}">Export CSV</a>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header"><h3>Filters</h3></div>
+    <div class="card-body">
+        <form method="get" class="filters-grid">
+            <input type="date" name="date_from" value="{{ filters.get('date_from', '') }}">
+            <input type="date" name="date_to" value="{{ filters.get('date_to', '') }}">
+            <select name="department_id">
+                <option value="">All Departments</option>
+                {% for dept in departments %}
+                    <option value="{{ dept.department_id }}" {% if filters.get('department_id') == dept.department_id|string %}selected{% endif %}>{{ dept.department_name }}</option>
+                {% endfor %}
+            </select>
+            <select name="priority">
+                <option value="">All Priorities</option>
+                {% for priority in ['high','medium','low'] %}
+                    <option value="{{ priority }}" {% if filters.get('priority') == priority %}selected{% endif %}>{{ priority|title }}</option>
+                {% endfor %}
+            </select>
+            <input type="number" name="year" min="2000" max="2100" value="{{ filters.get('year', '') }}" placeholder="Year">
+            <button class="btn btn-secondary" type="submit">Apply</button>
+        </form>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card summary-card summary-total"><div class="stat-title">Total Complaints</div><div class="stat-value">{{ total }}</div></article>
+    <article class="stat-card summary-card summary-progress"><div class="stat-title">Avg Resolution Time</div><div class="stat-value">{{ avg_resolution_hours }}</div><div class="stat-trend">hrs</div></article>
+    <article class="stat-card summary-card summary-priority"><div class="stat-title">Escalated</div><div class="stat-value">{{ by_status.get('escalated', 0) }}</div></article>
+    <article class="stat-card summary-card summary-resolved"><div class="stat-title">Closed</div><div class="stat-value">{{ by_status.get('closed', 0) }}</div></article>
+</section>
+
+<section class="card">
+    <div class="card-header"><h3>Status Summary</h3></div>
+    <div class="card-body">
+        <div class="chip-row">
+            {% for status, count in by_status.items() %}
+                <span class="chip">{{ status.replace('_',' ')|title }}: {{ count }}</span>
+            {% else %}
+                <span class="chip">No status data</span>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header"><h3>Visual Summary (CSS Charts)</h3></div>
+    <div class="card-body form-grid">
+        <div>
+            <h4 style="margin-bottom:8px;">Monthly Complaint Counts</h4>
+            {% set monthly_ns = namespace(max_count=1) %}
+            {% for row in monthly_report %}
+                {% if row.total_count > monthly_ns.max_count %}
+                    {% set monthly_ns.max_count = row.total_count %}
+                {% endif %}
+            {% endfor %}
+            {% for row in monthly_report %}
+                {% set width = (row.total_count / monthly_ns.max_count * 100) if monthly_ns.max_count else 0 %}
+                <div style="display:grid;grid-template-columns:70px 1fr 44px;gap:8px;align-items:center;margin-bottom:8px;">
+                    <span>{{ row.month_name }}</span>
+                    <div style="height:10px;border-radius:999px;background:#e6edf6;overflow:hidden;">
+                        <div style="height:100%;width:{{ width }}%;background:linear-gradient(90deg,#1f6feb,#5fa0ff);"></div>
+                    </div>
+                    <strong>{{ row.total_count }}</strong>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div>
+            <h4 style="margin-bottom:8px;">Priority Distribution</h4>
+            {% set priority_ns = namespace(max_count=1) %}
+            {% for priority, count in by_priority.items() %}
+                {% if count > priority_ns.max_count %}
+                    {% set priority_ns.max_count = count %}
+                {% endif %}
+            {% endfor %}
+            {% for priority, count in by_priority.items() %}
+                {% set width = (count / priority_ns.max_count * 100) if priority_ns.max_count else 0 %}
+                <div style="display:grid;grid-template-columns:90px 1fr 44px;gap:8px;align-items:center;margin-bottom:8px;">
+                    <span>{{ priority|title }}</span>
+                    <div style="height:10px;border-radius:999px;background:#e6edf6;overflow:hidden;">
+                        <div style="height:100%;width:{{ width }}%;background:linear-gradient(90deg,#16a34a,#4ade80);"></div>
+                    </div>
+                    <strong>{{ count }}</strong>
+                </div>
+            {% else %}
+                <div class="empty-state">No priority data.</div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header"><h3>Department Distribution</h3></div>
+    <div class="card-body">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Count</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for dept, count in by_department.items() %}
+                        <tr><td>{{ dept }}</td><td>{{ count }}</td></tr>
+                    {% else %}
+                        <tr><td colspan="2"><div class="empty-state">No data</div></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

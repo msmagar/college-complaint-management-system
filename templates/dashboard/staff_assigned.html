@@ -1,0 +1,133 @@
+{% extends "layout/base.html" %}
+{% block title %}Assigned Work | AMM CMS{% endblock %}
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>My Workload</h1>
+        <p>Update complaint status and track overdue assigned work.</p>
+    </div>
+    <div class="chip-row">
+        <span class="chip">Total: {{ workload_total }}</span>
+        <span class="chip">Open: {{ open_count }}</span>
+        <span class="chip">Overdue: {{ overdue_count }}</span>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card summary-card summary-total">
+        <div class="stat-title">Assigned</div>
+        <div class="stat-value">{{ workload_total }}</div>
+        <div class="stat-trend">Current workload</div>
+    </article>
+    <article class="stat-card summary-card summary-priority">
+        <div class="stat-title">High Priority</div>
+        <div class="stat-value">{{ high_priority_count }}</div>
+        <div class="stat-trend">Immediate response queue</div>
+    </article>
+    <article class="stat-card summary-card summary-overdue">
+        <div class="stat-title">Overdue</div>
+        <div class="stat-value">{{ overdue_count }}</div>
+        <div class="stat-trend">Past SLA targets</div>
+    </article>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <h3>Filters</h3>
+    </div>
+    <div class="card-body">
+        <form method="get" class="filters-grid">
+            <input type="search" name="q" value="{{ q or '' }}" placeholder="Search complaint">
+            <select name="status">
+                <option value="">All Statuses</option>
+                {% for status in ['pending','assigned','in_progress','resolved','rejected','escalated','closed'] %}
+                    <option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>{{ status.replace('_',' ')|title }}</option>
+                {% endfor %}
+            </select>
+            <button class="btn btn-secondary" type="submit">Apply</button>
+        </form>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <h3>Bulk Status Update</h3>
+    </div>
+    <div class="card-body">
+        <form method="post" action="{{ url_for('staff.bulk_update_status') }}" class="form-grid">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="filters-grid">
+                <select name="bulk_status" required>
+                    <option value="">Select status</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="resolved">Resolved</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="escalated">Escalated</option>
+                </select>
+                <input type="text" name="bulk_note" maxlength="200" placeholder="Optional note for selected complaints">
+                <button type="submit" class="btn btn-warning" data-confirm="Apply bulk status update to selected complaints?">Update Selected</button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Select</th>
+                            <th>Code</th>
+                            <th>Title</th>
+                            <th>Complainant</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Aging</th>
+                            <th>Quick Update</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for assignment in assignments %}
+                            {% set complaint = assignment.complaint %}
+                            <tr class="priority-strip priority-{{ complaint.priority }}">
+                                <td><input type="checkbox" name="assignment_ids" value="{{ assignment.assignment_id }}"></td>
+                                <td>{{ complaint.complaint_code or '-' }}</td>
+                                <td>
+                                    {{ complaint.title }}
+                                    {% if complaint.is_overdue %}
+                                        <span class="badge status-rejected">Overdue</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ complaint.student.name if complaint.student else '-' }}</td>
+                                <td>
+                                    {{ complaint.priority|title }}
+                                    {% if complaint.priority == 'high' %}
+                                        <span class="priority-icon-high" aria-label="High priority">!</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="badge status-{{ complaint.status }}">{{ complaint.status.replace('_', ' ') }}</span></td>
+                                <td>{{ complaint.aging_hours }} hrs</td>
+                                <td>
+                                    <form method="post" action="{{ url_for('staff.quick_status_update', complaint_id=complaint.complaint_id) }}" class="inline-actions">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <select name="status" required>
+                                            {% for status in ['in_progress','resolved','rejected','escalated'] %}
+                                                <option value="{{ status }}" {% if complaint.status == status %}selected{% endif %}>{{ status.replace('_', ' ')|title }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <input type="text" name="response" maxlength="200" placeholder="Note">
+                                        <button type="submit" class="btn btn-primary" data-confirm="Update complaint status?">Save</button>
+                                        <a class="btn btn-secondary" href="{{ url_for('student.complaint_detail', complaint_id=complaint.complaint_id) }}">Open</a>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="8">
+                                    <div class="empty-state">No assigned complaints found.</div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

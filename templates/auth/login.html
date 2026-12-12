@@ -1,0 +1,29 @@
+{% extends "layout/base.html" %}
+{% block title %}Login | AMM CMS{% endblock %}
+{% block guest_content %}
+<section class="auth-shell">
+    <section class="card auth-card">
+        <div class="card-header">
+            <div>
+                <h2>Welcome Back</h2>
+                <p class="subtle-copy">Sign in to access your complaint workspace.</p>
+            </div>
+        </div>
+        <div class="card-body">
+            <form method="post" class="form-grid">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label>Email
+                    <input type="email" name="email" required placeholder="name@college.edu">
+                </label>
+                <label>Password
+                    <input type="password" name="password" required placeholder="********">
+                </label>
+                <button type="submit" class="btn btn-primary">Login</button>
+            </form>
+            <p class="subtle-copy">
+                New user? <a href="{{ url_for('auth.register') }}">Create account</a>
+            </p>
+        </div>
+    </section>
+</section>
+{% endblock %}

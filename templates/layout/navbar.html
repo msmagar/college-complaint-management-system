@@ -1,0 +1,34 @@
+<header class="topbar">
+    <div class="topbar-left">
+        <button class="icon-button" id="sidebarToggle" type="button" aria-label="Toggle sidebar">
+            ☰
+        </button>
+        {% if current_user.role in ['admin', 'authority'] %}
+            {% set search_target = url_for('admin.complaints_page') %}
+        {% elif current_user.role == 'staff' %}
+            {% set search_target = url_for('staff.assigned_page') %}
+        {% else %}
+            {% set search_target = url_for('student.complaints_my') %}
+        {% endif %}
+        <form class="search-wrap" method="get" action="{{ search_target }}">
+            <input
+                class="search-input"
+                type="search"
+                name="q"
+                value="{{ request.args.get('q', '') }}"
+                placeholder="Search complaints by title or code"
+            >
+        </form>
+    </div>
+    <div class="topbar-right">
+        <a class="top-link" href="{{ url_for('notifications.notifications_page') }}">
+            Notifications
+            {% if unread_notification_count > 0 %}
+                <span class="unread-counter">{{ unread_notification_count }}</span>
+            {% endif %}
+        </a>
+        <span class="top-user">{{ current_user.name }}</span>
+        <a class="top-link" href="{{ url_for('student.settings_page') }}">Settings</a>
+        <a class="top-link" href="{{ url_for('auth.logout') }}">Logout</a>
+    </div>
+</header>

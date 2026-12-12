@@ -1,0 +1,25 @@
+@startuml
+!pragma layout smetana
+
+start
+:User fills complaint form;
+:POST /complaints/new;
+if (Input valid?) then (No)
+  :flash error;
+  :Render form again;
+  stop
+else (Yes)
+  :Insert complaint row;
+  :DB trigger sets complaint_code,\npriority, SLA and timestamps;
+  :Insert complaint_history + notifications;
+  :Redirect (PRG) to /complaints/<id>?created=1;
+  :Render updated detail page;
+endif
+
+if (Pending > 72 hours?) then (Yes)
+  :Run auto_escalate_pending_complaints();
+  :Update status to escalated;
+  :Log escalation + notify admin/authority;
+endif
+stop
+@enduml

@@ -1,0 +1,47 @@
+{% extends "layout/base.html" %}
+{% block title %}Register | AMM CMS{% endblock %}
+{% block guest_content %}
+<section class="auth-shell">
+    <section class="card auth-card auth-card-wide">
+        <div class="card-header">
+            <div>
+                <h2>Create Account</h2>
+                <p class="subtle-copy">Register as student, faculty, or staff.</p>
+            </div>
+        </div>
+        <div class="card-body">
+            <form method="post" class="form-grid form-two-col">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label>Full Name
+                    <input type="text" name="name" required minlength="2">
+                </label>
+                <label>Email
+                    <input type="email" name="email" required>
+                </label>
+                <label>Password
+                    <input type="password" name="password" required minlength="8">
+                </label>
+                <label>Role
+                    <select name="role" required>
+                        {% for role in allowed_roles %}
+                            <option value="{{ role }}">{{ role|title }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="full-span">Department
+                    <select name="department_id">
+                        <option value="">Select department</option>
+                        {% for dept in departments %}
+                            <option value="{{ dept.department_id }}">{{ dept.department_name }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <div class="form-actions full-span">
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-secondary">Back to Login</a>
+                    <button type="submit" class="btn btn-primary">Register</button>
+                </div>
+            </form>
+        </div>
+    </section>
+</section>
+{% endblock %}

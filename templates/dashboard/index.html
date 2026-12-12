@@ -1,0 +1,107 @@
+{% extends "layout/base.html" %}
+{% block title %}Dashboard | AMM CMS{% endblock %}
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Dashboard</h1>
+        <p>Overview of your complaints, priorities, and SLA health.</p>
+    </div>
+    <div class="chip-row">
+        <span class="chip">Resolution Rate: {{ resolution_rate }}%</span>
+        <span class="chip">Avg Resolution: {{ avg_resolution_hours }} hrs</span>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card summary-card summary-total">
+        <div class="stat-title">Total Complaints</div>
+        <div class="stat-value" data-counter-target="{{ total_complaints }}">{{ total_complaints }}</div>
+        <div class="stat-trend">All active submissions</div>
+    </article>
+    <article class="stat-card summary-card summary-pending">
+        <div class="stat-title">Pending</div>
+        <div class="stat-value" data-counter-target="{{ summary.get('pending', 0) }}">{{ summary.get('pending', 0) }}</div>
+        <div class="stat-trend">Awaiting assignment</div>
+    </article>
+    <article class="stat-card summary-card summary-progress">
+        <div class="stat-title">In Progress</div>
+        <div class="stat-value" data-counter-target="{{ summary.get('in_progress', 0) + summary.get('assigned', 0) }}">{{ summary.get('in_progress', 0) + summary.get('assigned', 0) }}</div>
+        <div class="stat-trend">Assigned and under work</div>
+    </article>
+    <article class="stat-card summary-card summary-resolved">
+        <div class="stat-title">Resolved</div>
+        <div class="stat-value" data-counter-target="{{ summary.get('resolved', 0) + summary.get('closed', 0) }}">{{ summary.get('resolved', 0) + summary.get('closed', 0) }}</div>
+        <div class="stat-trend">Completed outcomes</div>
+    </article>
+    <article class="stat-card summary-card summary-priority">
+        <div class="stat-title">High Priority</div>
+        <div class="stat-value" data-counter-target="{{ high_priority_count }}">{{ high_priority_count }}</div>
+        <div class="stat-trend">Immediate attention needed</div>
+    </article>
+    <article class="stat-card summary-card summary-overdue">
+        <div class="stat-title">Overdue</div>
+        <div class="stat-value" data-counter-target="{{ overdue_count }}">{{ overdue_count }}</div>
+        <div class="stat-trend">Past SLA deadline</div>
+    </article>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <h3>Recent Complaints</h3>
+        <a href="{{ url_for('student.complaints_my') }}" class="btn btn-secondary">View All</a>
+    </div>
+    <div class="card-body">
+        {% if latest_complaints %}
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Title</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Age</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for complaint in latest_complaints %}
+                            <tr class="priority-strip priority-{{ complaint.priority }}">
+                                <td>
+                                    {{ complaint.complaint_code or '-' }}
+                                    {% if complaint.is_new %}
+                                        <span class="badge badge-new">NEW</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ complaint.title }}
+                                    {% if complaint.priority == 'high' %}
+                                        <span class="priority-icon-high" aria-label="High priority">!</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ complaint.priority|title }}</td>
+                                <td>
+                                    <span class="badge status-{{ complaint.status }}">{{ complaint.status.replace('_', ' ') }}</span>
+                                </td>
+                                <td>{{ complaint.aging_hours }} hrs</td>
+                                <td>
+                                    <a class="btn btn-secondary" href="{{ url_for('student.complaint_detail', complaint_id=complaint.complaint_id) }}">Open</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">NONE</div>
+                <h3>No complaints yet</h3>
+                <p>Start by submitting your first complaint with structured details.</p>
+                <div class="space-top-sm">
+                    <a class="btn btn-primary" href="{{ url_for('student.complaint_new') }}">Submit Complaint</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

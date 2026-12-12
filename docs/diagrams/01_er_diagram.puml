@@ -1,0 +1,142 @@
+@startuml
+!pragma layout smetana
+hide circle
+skinparam linetype ortho
+
+entity departments {
+  * department_id : SERIAL <<PK>>
+  --
+  department_name : VARCHAR(100) <<UNIQUE>>
+  email : VARCHAR(100)
+  created_at : TIMESTAMP
+}
+
+entity users {
+  * user_id : SERIAL <<PK>>
+  --
+  name : VARCHAR(100)
+  email : VARCHAR(150) <<UNIQUE>>
+  password_hash : TEXT
+  role : VARCHAR(20)
+  department_id : INT <<FK>>
+  is_active : BOOLEAN
+  created_at : TIMESTAMP
+  last_login : TIMESTAMP
+}
+
+entity category_department_map {
+  * category : VARCHAR(100) <<PK>>
+  --
+  department_id : INT <<FK>>
+}
+
+entity complaints {
+  * complaint_id : SERIAL <<PK>>
+  --
+  complaint_code : VARCHAR(20) <<UNIQUE>>
+  title : VARCHAR(200)
+  description : TEXT
+  category : VARCHAR(100)
+  priority : VARCHAR(10)
+  status : VARCHAR(20)
+  student_id : INT <<FK>>
+  department_id : INT <<FK>>
+  attachment_path : VARCHAR(300)
+  created_at : TIMESTAMP
+  updated_at : TIMESTAMP
+  last_status_change_at : TIMESTAMP
+  assigned_at : TIMESTAMP
+  resolved_at : TIMESTAMP
+  closed_at : TIMESTAMP
+  sla_due_at : TIMESTAMP
+  reopen_count : INT
+  is_active : BOOLEAN
+  is_draft : BOOLEAN
+}
+
+entity complaint_assignments {
+  * assignment_id : SERIAL <<PK>>
+  --
+  complaint_id : INT <<FK>>
+  staff_id : INT <<FK>>
+  assigned_by : INT <<FK>>
+  assigned_at : TIMESTAMP
+  response : TEXT
+  status : VARCHAR(20)
+  is_active : BOOLEAN
+  updated_at : TIMESTAMP
+}
+
+entity feedback {
+  * feedback_id : SERIAL <<PK>>
+  --
+  complaint_id : INT <<FK,UNIQUE>>
+  rating : INT
+  satisfaction_meter : INT
+  comments : TEXT
+  created_at : TIMESTAMP
+}
+
+entity notifications {
+  * id : SERIAL <<PK>>
+  --
+  user_id : INT <<FK>>
+  complaint_id : INT <<FK>>
+  message : VARCHAR(300)
+  is_read : BOOLEAN
+  created_at : TIMESTAMP
+}
+
+entity complaint_history {
+  * id : SERIAL <<PK>>
+  --
+  complaint_id : INT <<FK>>
+  changed_by : INT <<FK>>
+  old_status : VARCHAR(20)
+  new_status : VARCHAR(20)
+  changed_at : TIMESTAMP
+  note : VARCHAR(400)
+}
+
+entity escalation_log {
+  * id : SERIAL <<PK>>
+  --
+  complaint_id : INT <<FK>>
+  escalated_at : TIMESTAMP
+  reason : VARCHAR(300)
+  escalated_by : INT <<FK>>
+  sla_breach_hours : NUMERIC(8,2)
+}
+
+entity audit_logs {
+  * id : SERIAL <<PK>>
+  --
+  actor_id : INT <<FK>>
+  action : VARCHAR(100)
+  entity_name : VARCHAR(50)
+  entity_id : INT
+  metadata : JSONB
+  created_at : TIMESTAMP
+}
+
+departments ||--o{ users : has
+departments ||--o{ complaints : handles
+departments ||--o{ category_department_map : maps
+
+users ||--o{ complaints : submits
+complaints ||--o{ complaint_assignments : has
+users ||--o{ complaint_assignments : assigned_to
+users ||--o{ complaint_assignments : assigned_by
+
+complaints ||--o| feedback : receives
+users ||--o{ notifications : gets
+complaints ||--o{ notifications : references
+
+complaints ||--o{ complaint_history : logs
+users ||--o{ complaint_history : changes
+
+complaints ||--o{ escalation_log : escalates
+users ||--o{ escalation_log : escalated_by
+
+users ||--o{ audit_logs : actor
+@enduml

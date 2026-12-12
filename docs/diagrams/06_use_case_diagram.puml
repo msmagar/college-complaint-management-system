@@ -1,0 +1,58 @@
+@startuml
+!pragma layout smetana
+left to right direction
+
+actor Student
+actor Faculty
+actor Staff
+actor Authority
+actor Admin
+actor "Scheduler (CLI/Cron)" as Scheduler
+
+rectangle "AMM CMS" {
+  usecase "Login/Logout" as UC1
+  usecase "Submit Complaint" as UC2
+  usecase "Track Complaint" as UC3
+  usecase "Reopen Complaint\n(max 2)" as UC4
+  usecase "Submit Feedback" as UC5
+
+  usecase "View Assigned Complaints" as UC6
+  usecase "Update Complaint Status" as UC7
+
+  usecase "Assign Complaint" as UC8
+  usecase "Escalate Complaint" as UC9
+  usecase "Manage Users\n(add/edit/soft delete)" as UC10
+  usecase "Generate Reports / Export CSV" as UC11
+
+  usecase "Auto Escalate Pending >72h" as UC12
+}
+
+Student --> UC1
+Student --> UC2
+Student --> UC3
+Student --> UC4
+Student --> UC5
+
+Faculty --> UC1
+Faculty --> UC2
+Faculty --> UC3
+Faculty --> UC4
+Faculty --> UC5
+
+Staff --> UC1
+Staff --> UC6
+Staff --> UC7
+
+Authority --> UC1
+Authority --> UC8
+Authority --> UC9
+Authority --> UC11
+
+Admin --> UC1
+Admin --> UC8
+Admin --> UC9
+Admin --> UC10
+Admin --> UC11
+
+Scheduler --> UC12
+@enduml

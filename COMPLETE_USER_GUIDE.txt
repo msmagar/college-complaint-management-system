@@ -1,0 +1,491 @@
+﻿Enterprise-Grade College Complaint Management System
+Complete User Guide
+
+Version: 1.0
+Audience: Students, Faculty, Staff, Authority, Admin
+
+====================================================================
+1) Purpose of the System
+====================================================================
+This system is used to register, assign, track, resolve, and report college complaints in a structured workflow.
+
+Main goals:
+- Simple complaint submission for students and faculty
+- Clear assignment workflow for staff
+- Administrative control and analytics for admin and authority
+- Secure, role-based access
+
+====================================================================
+2) Supported Roles and Access
+====================================================================
+Role: Student
+- Submit complaint
+- Save draft complaint
+- Edit complaint before assignment
+- Track complaint status
+- Reopen resolved/rejected/closed complaint (max 2 times)
+- Give feedback after resolution
+- View notifications
+- Update profile and password
+
+Role: Faculty
+- Same functional flow as Student in this project
+
+Role: Staff
+- View assigned complaints
+- Apply filters and quick search
+- Update complaint status
+- Add remarks
+- Bulk status update
+- View workload cards (overdue/high-priority indicators)
+
+Role: Authority (HOD/Dean)
+- Can access admin complaint and reporting pages
+- Scope is limited to own department
+- Can assign and update status only within department scope
+
+Role: Admin
+- Full complaint management across departments
+- Assign complaint to staff/authority
+- Update complaint statuses
+- Manage users
+- Manage departments
+- View reports and export CSV
+
+====================================================================
+3) Login and First Access
+====================================================================
+Login URL:
+- /auth/login
+
+Registration URL:
+- /auth/register
+
+Seed users (if database is seeded):
+- Admin: admin@college.edu / Password@123
+- Authority: authority@college.edu / Password@123
+- Staff: staff1@college.edu / Password@123
+- Student: student1@college.edu / Password@123
+- Faculty: faculty1@college.edu / Password@123
+
+After login routing:
+- Student/Faculty -> /dashboard
+- Staff -> /staff/assigned
+- Admin/Authority -> /admin/complaints
+
+====================================================================
+4) Global Layout and Navigation
+====================================================================
+Main layout includes:
+- Left sidebar (persistent navigation)
+- Top bar (sidebar toggle, quick search, notifications, profile menu)
+- Breadcrumb trail under top bar
+- Page content area
+
+Sidebar entries (role-dependent):
+- Dashboard
+- New Complaint (student/faculty)
+- My Complaints (student/faculty)
+- Assigned Work (staff)
+- Admin Complaints (admin/authority)
+- Users (admin)
+- Reports (admin/authority)
+- Notifications
+- Settings
+- Logout
+
+Top bar:
+- Search box sends query to role-specific list page
+- Bell icon shows unread notification count
+- Profile button opens Settings + Logout menu
+
+====================================================================
+5) Complaint Status Flow (Business Workflow)
+====================================================================
+Main flow:
+pending -> assigned -> in_progress -> resolved -> closed
+
+Escalation path:
+pending/assigned/in_progress -> escalated
+escalated -> assigned/in_progress/resolved/rejected
+
+Additional transitions:
+- pending -> rejected
+- assigned -> rejected
+- in_progress -> rejected
+- rejected -> closed
+- resolved -> closed
+- resolved/rejected/closed -> pending (reopen only if reopen_count increments and <= 2)
+
+Validation:
+- Transition rules are validated in application logic and also in PostgreSQL trigger function.
+
+====================================================================
+6) Student and Faculty Detailed Workflow
+====================================================================
+--------------------------------------------------------------------
+6.1 Dashboard (/dashboard)
+--------------------------------------------------------------------
+What you see:
+- Total complaints
+- Pending count
+- In Progress count
+- Resolved count
+- High Priority Alerts
+- Resolution rate and average resolution time
+- Recent complaint table
+
+Tips:
+- Click Open in table to see full complaint detail
+- NEW badge marks complaints created in last 24 hours
+
+--------------------------------------------------------------------
+6.2 Submit Complaint (/complaints/new)
+--------------------------------------------------------------------
+Fields:
+- Title (required)
+- Category (optional but recommended)
+- Priority (auto-corrected if invalid)
+- Attachment (optional, limited file types)
+- Detailed Description (required)
+
+Allowed attachments:
+- png, jpg, jpeg, pdf, txt, doc, docx
+
+Modes:
+- Save Draft: creates/updates draft complaint (is_draft = true)
+- Submit Complaint: final submission (is_draft = false)
+
+Important behavior:
+- Category can auto-map department
+- Priority can be auto-suggested from keywords
+- SLA due time is auto-calculated
+- Admin/authority gets notification when complaint is submitted
+- Local browser draft autosave is active
+
+--------------------------------------------------------------------
+6.3 My Complaints (/complaints/my)
+--------------------------------------------------------------------
+Features:
+- Filter by status
+- Search by title/code
+- View aging in hours
+- View status and priority indicators
+- Open complaint detail
+- Edit button appears only when complaint is editable
+
+--------------------------------------------------------------------
+6.4 Complaint Detail (/complaints/<id>)
+--------------------------------------------------------------------
+Sections:
+- Header with status and priority
+- Aging/SLA/Reopen cards
+- Complaint details and attachment link
+- Timeline of status changes
+- Assignment trail
+
+Actions available to owner:
+- Edit (if pending and not assigned)
+- Delete (soft delete) if allowed
+- Reopen if eligible (max 2 times)
+- Feedback form for resolved/closed complaints
+
+--------------------------------------------------------------------
+6.5 Reopen Complaint
+--------------------------------------------------------------------
+Rules:
+- Allowed only when status is resolved/rejected/closed
+- Maximum 2 reopens
+
+Result:
+- Status returns to pending
+- reopen_count increments
+- SLA recalculated
+- Timeline entry inserted
+- Admin/authority notified
+
+--------------------------------------------------------------------
+6.6 Feedback Submission
+--------------------------------------------------------------------
+Available only after resolution:
+- Rating (1 to 5)
+- Satisfaction meter (0 to 100)
+- Optional comments
+
+Result:
+- Feedback saved/updated
+- Admin/authority notified
+
+====================================================================
+7) Staff Detailed Workflow
+====================================================================
+--------------------------------------------------------------------
+7.1 Assigned Work (/staff/assigned)
+--------------------------------------------------------------------
+Main cards:
+- Total assigned
+- High priority count
+- Overdue count
+
+Features:
+- Filter by status
+- Search by complaint title/code
+- Overdue highlight
+- Quick status update per row
+- Bulk status update with selected rows
+
+--------------------------------------------------------------------
+7.2 Quick Status Update
+--------------------------------------------------------------------
+From each complaint row:
+- Choose target status
+- Enter quick note
+- Save
+
+What happens:
+- Transition validated by role and current status
+- Complaint and assignment statuses update
+- History entry created
+- Student and admin/authority are notified
+
+--------------------------------------------------------------------
+7.3 Bulk Update
+--------------------------------------------------------------------
+Steps:
+1. Select multiple complaints
+2. Choose bulk target status
+3. Optional bulk note
+4. Click Update Selected
+
+Result:
+- Only valid transitions are applied
+- Invalid transitions are skipped
+- Success/warning flash message shows result count
+
+====================================================================
+8) Admin and Authority Detailed Workflow
+====================================================================
+--------------------------------------------------------------------
+8.1 Complaint Management (/admin/complaints)
+--------------------------------------------------------------------
+What you get:
+- Summary cards
+- Filter controls: status, priority, department, date range, keyword
+- Full complaint table
+- Assign complaint form
+- Status update form
+
+Auto behavior:
+- Auto-escalation function is called on this page load
+
+Authority scope rules:
+- Authority can view only own department complaints
+- Authority can assign only own department staff
+- Authority cannot modify outside department
+
+--------------------------------------------------------------------
+8.2 Assign Complaint
+--------------------------------------------------------------------
+Steps:
+1. Choose staff/authority from dropdown
+2. Click Assign and confirm
+
+Result:
+- Complaint status moves to assigned
+- Assignment row created
+- History row created
+- Student and assignee notified
+
+--------------------------------------------------------------------
+8.3 Admin/Authority Status Update
+--------------------------------------------------------------------
+Steps:
+1. Select target status
+2. Add reason/note
+3. Confirm update
+
+Special case:
+- If status set to escalated, escalation log is inserted with SLA breach hours
+
+--------------------------------------------------------------------
+8.4 User Management (/admin/users)
+--------------------------------------------------------------------
+Available to Admin only.
+
+Capabilities:
+- Create user
+- Update role, department, active/inactive state
+- Create department
+
+--------------------------------------------------------------------
+8.5 Reports (/admin/reports)
+--------------------------------------------------------------------
+Filters:
+- date_from, date_to
+- department
+- priority
+- year
+
+Outputs:
+- Total complaints
+- Average resolution time
+- Status summary chips
+- Monthly distribution bars
+- Priority distribution bars
+- Department summary table
+
+Export:
+- CSV export endpoint: /admin/reports/export.csv
+
+====================================================================
+9) Notifications Module
+====================================================================
+URL: /notifications
+
+Features:
+- View all notifications
+- View unread only
+- Mark single as read
+- Mark all as read
+
+Bell counter:
+- Updates unread count in top navbar
+
+====================================================================
+10) Settings Module
+====================================================================
+URL: /settings
+
+Fields:
+- Display name
+- Theme (light/dark)
+- Current password + new password for password change
+
+Rules:
+- Current password is required to change password
+- New password minimum length is 8
+
+====================================================================
+11) Visual Indicators and UX Meaning
+====================================================================
+Status badge colors:
+- pending: yellow
+- assigned: indigo/blue
+- in_progress: light blue
+- resolved: green
+- rejected: red
+- escalated: purple
+- closed: gray
+
+Priority left border:
+- high: red
+- medium: orange
+- low: green
+
+Extra indicators:
+- HIGH text marker for high priority
+- NEW badge for last 24 hours
+- Overdue badge on aging/SLA breach
+
+====================================================================
+12) Security and Data Protection (User View)
+====================================================================
+Implemented protections:
+- Password hashing (bcrypt)
+- Session login required on protected pages
+- CSRF protection on forms
+- Role-based access control
+- Session timeout enforcement
+- Input validation and normalization
+- Allowed file extension checks
+
+====================================================================
+13) Common User Errors and Meaning
+====================================================================
+- "Invalid credentials"
+  Cause: wrong email/password or inactive user.
+
+- "Session timed out. Please login again."
+  Cause: inactivity exceeded configured timeout.
+
+- "Unsupported attachment type"
+  Cause: file extension not in allowed list.
+
+- "Status transition ... is not allowed"
+  Cause: workflow violation.
+
+- "Department restriction"
+  Cause: authority attempted cross-department action.
+
+- "Reopen limit reached"
+  Cause: complaint already reopened 2 times.
+
+====================================================================
+14) Tips for Best Usage
+====================================================================
+- Add clear title and detailed description for faster resolution.
+- Use correct category so complaint reaches correct department.
+- Staff should always add a short response while updating status.
+- Admin should review overdue and escalated complaints daily.
+- Use report filters before exporting CSV for focused analysis.
+
+====================================================================
+15) Troubleshooting (Functional)
+====================================================================
+If you cannot login:
+- Confirm account exists and is active
+- Confirm password is correct
+
+If notification count does not change:
+- Refresh page after marking read
+- Ensure request completed successfully
+
+If complaint not editable:
+- Complaint is likely already assigned or status moved past pending
+
+If reopen button missing:
+- Complaint is not resolved/rejected/closed or limit reached
+
+====================================================================
+16) Route Reference
+====================================================================
+Public:
+- /auth/login
+- /auth/register
+- /auth/logout
+
+Student/Faculty:
+- /dashboard
+- /complaints/new
+- /complaints/my
+- /complaints/<id>
+- /complaints/<id>/edit
+- /complaints/<id>/delete
+- /complaints/<id>/feedback
+- /complaints/<id>/reopen
+- /settings
+
+Staff:
+- /staff/assigned
+- /staff/assigned/<complaint_id>/status
+- /staff/assigned/bulk-update
+
+Admin/Authority:
+- /admin/complaints
+- /admin/complaints/<id>/assign
+- /admin/complaints/<id>/status
+- /admin/reports
+- /admin/reports/export.csv
+
+Admin-only:
+- /admin/users
+- /admin/users/create
+- /admin/users/<id>/update
+- /admin/departments/create
+
+Shared:
+- /notifications
+- /notifications/<id>/read
+- /notifications/read-all
+
+End of User Guide

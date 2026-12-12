@@ -1,0 +1,52 @@
+{% extends "layout/base.html" %}
+{% block title %}Notifications | AMM CMS{% endblock %}
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Notifications</h1>
+        <p>Track assignment, escalation, and workflow updates.</p>
+    </div>
+    <div class="inline-actions">
+        <a class="btn btn-secondary" href="/notifications?mode=unread">Unread Only</a>
+        <a class="btn btn-secondary" href="/notifications">All</a>
+        <form method="post" action="/notifications/read-all">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-primary" type="submit">Mark All Read</button>
+        </form>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <h3>{{ 'Unread Notifications' if mode == 'unread' else 'All Notifications' }}</h3>
+        <span class="badge">{{ unread_count }} unread</span>
+    </div>
+    <div class="card-body form-grid">
+        {% if notifications %}
+            {% for item in notifications %}
+                <article class="notification-item {% if not item.is_read %}unread{% endif %}">
+                    <div>{{ item.message }}</div>
+                    <div class="notification-meta">
+                        {{ item.created_at.strftime('%Y-%m-%d %H:%M') }}
+                        {% if item.complaint_id %}
+                            | <a href="/complaints/{{ item.complaint_id }}">Open Complaint</a>
+                        {% endif %}
+                    </div>
+                    {% if not item.is_read %}
+                        <form method="post" action="/notifications/{{ item.id }}/read">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-secondary" type="submit">Mark as Read</button>
+                        </form>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">NONE</div>
+                <h3>No notifications</h3>
+                <p>You are all caught up.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

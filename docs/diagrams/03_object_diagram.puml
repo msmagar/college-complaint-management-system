@@ -1,0 +1,53 @@
+@startuml
+!pragma layout smetana
+
+object deptFacilities {
+  department_id=5
+  department_name="Facilities"
+}
+
+object admin1 {
+  user_id=1
+  role=admin
+  name="System Admin"
+}
+
+object staff1 {
+  user_id=3
+  role=staff
+  name="IT Staff"
+}
+
+object student1 {
+  user_id=5
+  role=student
+  name="Bob Faculty"
+}
+
+object complaint1 {
+  complaint_id=21
+  complaint_code="CMP260201001"
+  title="Projector failure in Room 204"
+  priority="low"
+  status="assigned"
+}
+
+object assign1 {
+  assignment_id=120
+  status="assigned"
+  is_active=true
+}
+
+object hist1 {
+  id=501
+  old_status="pending"
+  new_status="assigned"
+}
+
+admin1 -- assign1 : assigned_by
+staff1 -- assign1 : staff_id
+student1 -- complaint1 : student_id
+deptFacilities -- complaint1 : department_id
+complaint1 -- assign1
+complaint1 -- hist1
+@enduml

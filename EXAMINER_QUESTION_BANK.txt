@@ -1,0 +1,347 @@
+AMM CMS
+Examiner Question Bank (with Answer Pointers)
+
+Use this file for viva preparation. Questions are grouped by topic.
+
+====================================================================
+A) Project Understanding and Scope
+====================================================================
+Q1. What problem does your project solve?
+Answer points:
+- Centralized complaint handling in college
+- Transparent status tracking
+- Role-based responsibility and accountability
+
+Q2. Why did you choose Flask for this project?
+Answer points:
+- Lightweight and modular
+- Good for blueprint-based structure
+- Easy integration with SQLAlchemy and PostgreSQL
+
+Q3. What are the core modules of your system?
+Answer points:
+- Auth, complaint workflow, assignment, notifications, reports, settings
+
+Q4. What makes this project enterprise-grade?
+Answer points:
+- Role-based access, workflow rules, audit trail tables, triggers, reporting, secure auth
+
+Q5. What are your defined user roles?
+Answer points:
+- student, faculty, staff, authority, admin
+
+Q6. How is authority different from admin?
+Answer points:
+- Authority is department-scoped
+- Admin has global scope
+
+Q7. Why is complaint lifecycle important?
+Answer points:
+- Prevents random status changes
+- Ensures process consistency and accountability
+
+Q8. What are the key non-functional requirements addressed?
+Answer points:
+- Security, modularity, maintainability, responsive UI, data integrity
+
+Q9. What assumptions did you make while designing?
+Answer points:
+- Complaint owner is student/faculty submitter
+- Staff handles assigned complaints
+- Authority is department-restricted
+
+Q10. What are current limitations of your implementation?
+Answer points:
+- No pagination/test automation queue by default
+
+====================================================================
+B) Architecture and Code Organization
+====================================================================
+Q11. Explain your project structure.
+Q12. Why did you use blueprints?
+Q13. How do routes, models, and templates interact?
+Q14. How does create_app() improve maintainability?
+Q15. What is the purpose of extensions.py?
+Q16. How do you avoid duplicated utility logic?
+Q17. Where is centralized input normalization implemented?
+Q18. How do you map role to default landing page?
+Q19. What is injected globally via context_processor?
+Q20. Why is before_request used for security checks?
+
+Answer points for Q11-Q20:
+- MVC-like separation
+- Shared helpers in routes/common.py
+- App factory + blueprint registration + context injection
+
+====================================================================
+C) Authentication and Session Management
+====================================================================
+Q21. How do users log in?
+Q22. How are passwords stored securely?
+Q23. What is Flask-Login user_loader doing?
+Q24. How do you log out user session?
+Q25. How is session timeout implemented?
+Q26. What happens after timeout?
+Q27. Why do you set session.permanent = True?
+Q28. How are inactive users blocked?
+Q29. Is remember-me used?
+Q30. Where is CSRF protection configured?
+
+Answer points:
+- bcrypt hash check
+- Flask-Login sessions
+- timeout with last_activity and PERMANENT_SESSION_LIFETIME
+- CSRFProtect enabled globally
+
+====================================================================
+D) Role-Based Access Control
+====================================================================
+Q31. How do you protect routes by role?
+Q32. Which decorator enforces role checks?
+Q33. What status code is returned on unauthorized role access?
+Q34. Can staff access admin pages?
+Q35. Can students access staff pages?
+Q36. How is authority scope restricted?
+Q37. Why is role validation done in both template and route?
+Q38. What is ROLE_HOME_ENDPOINT map used for?
+Q39. How do you ensure only complaint owner edits own complaint?
+Q40. How do you restrict complaint visibility for staff?
+
+Answer points:
+- role_required decorator + login_required
+- authority query filters by department
+- staff must have active assignment
+
+====================================================================
+E) Database Design and Normalization
+====================================================================
+Q41. Explain your database schema briefly.
+Q42. Why is the schema considered 3NF-oriented?
+Q43. Which table stores department master data?
+Q44. Why is category mapping separated into a table?
+Q45. How do you avoid data duplication in complaint history?
+Q46. Why is feedback one-to-one with complaint?
+Q47. Why is is_active used in multiple tables?
+Q48. What is is_draft for?
+Q49. What indexes did you create and why?
+Q50. Why is reopen_count constrained between 0 and 2?
+
+Answer points:
+- master and transactional tables separated
+- PK/FK and check constraints
+- query performance indexes on filtering columns
+
+====================================================================
+F) SQL Functions and Triggers
+====================================================================
+Q51. Why use PL/pgSQL functions in addition to Python logic?
+Q52. What does generate_complaint_code() do?
+Q53. How is department auto-assigned?
+Q54. How is priority auto-detected?
+Q55. How is SLA due date calculated in SQL?
+Q56. Which trigger sets defaults before insert?
+Q57. Which trigger validates status transition?
+Q58. Why validate transitions in DB too?
+Q59. Which trigger updates timestamps?
+Q60. Which trigger logs status changes?
+Q61. How does app.current_user_id reach DB trigger?
+Q62. What does sync_assignment_status() do?
+Q63. Why keep feedback history trigger?
+Q64. How does auto escalation SQL function work?
+Q65. What does monthly_complaint_statistics(year) return?
+
+Answer points:
+- defense in depth for data integrity
+- status and timestamp consistency independent of app path
+
+====================================================================
+G) Complaint Lifecycle and Business Rules
+====================================================================
+Q66. List all statuses in your system.
+Q67. Which status transitions are allowed from pending?
+Q68. When can complaint move to closed?
+Q69. When can complaint be reopened?
+Q70. What happens when complaint is reopened?
+Q71. Why did you cap reopen at 2?
+Q72. How is complaint aging calculated?
+Q73. How do you identify overdue complaints?
+Q74. What is SLA breach threshold for auto escalation?
+Q75. What tables capture lifecycle changes?
+
+Answer points:
+- finite-state machine with explicit transitions
+- complaint_history and escalation_log capture traceability
+
+====================================================================
+H) Student Features
+====================================================================
+Q76. How does draft save work?
+Q77. Where is draft stored temporarily in browser?
+Q78. Can user edit complaint after assignment?
+Q79. Why not allow deletion anytime?
+Q80. Which file types can student upload?
+Q81. How do you prevent dangerous filenames?
+Q82. How does feedback work after resolution?
+Q83. How is satisfaction meter validated?
+Q84. What notifications are generated on student actions?
+Q85. How is category suggestion implemented in UI?
+
+Answer points:
+- localStorage + server is_draft mode
+- secure_filename + extension whitelist
+
+====================================================================
+I) Staff Features
+====================================================================
+Q86. How is staff workload computed?
+Q87. How is quick status update different from bulk update?
+Q88. What happens if bulk includes invalid transition complaints?
+Q89. How do you track assignment remarks?
+Q90. What indicates overdue work in staff screen?
+Q91. How do you ensure staff updates only assigned complaints?
+Q92. Can staff assign complaints?
+Q93. Can staff update to any status?
+Q94. How are stakeholders notified after staff update?
+Q95. Why include both assignment status and complaint status fields?
+
+Answer points:
+- assignment-specific operations plus shared complaint state
+
+====================================================================
+J) Admin and Authority Features
+====================================================================
+Q96. How does admin assign complaints?
+Q97. Why is assign action validated for authority scope?
+Q98. What admin filters are available on complaint page?
+Q99. How is trend calculated in summary cards?
+Q100. What happens when admin marks escalated status?
+Q101. How do you manage users from admin panel?
+Q102. How do you manage departments?
+Q103. How does reports page aggregate data?
+Q104. How is CSV export generated?
+Q105. How is report filtering reused across page and export?
+
+Answer points:
+- _apply_filters reused in reports and export
+- escalation creates escalation_log entries
+
+====================================================================
+K) UI and Frontend Engineering
+====================================================================
+Q106. Why did you use multi-page routing instead of single-page tabs?
+Q107. How is sidebar collapse persisted?
+Q108. How does quick search work?
+Q109. How do confirmation dialogs work?
+Q110. How did you implement button loading state?
+Q111. How are status badges colored consistently?
+Q112. What is the use of CSS variables?
+Q113. How is responsive behavior handled?
+Q114. What animations are used?
+Q115. Why use template inheritance in base.html?
+
+Answer points:
+- maintainability, UX clarity, reusable layout blocks
+
+====================================================================
+L) Security Questions
+====================================================================
+Q116. How do you protect against SQL injection?
+Q117. How do you protect against CSRF?
+Q118. How do you secure file uploads?
+Q119. How do you secure session cookies?
+Q120. What happens if user tampers with role in frontend?
+Q121. Why are server-side role checks mandatory?
+Q122. How do you validate user input?
+Q123. Is password stored/retrieved in plaintext anywhere?
+Q124. How do you prevent unauthorized complaint access by URL change?
+Q125. How is inactive account access blocked?
+
+Answer points:
+- ORM parameterization + backend checks + hashed passwords + scoped queries
+
+====================================================================
+M) Error Handling and Reliability
+====================================================================
+Q126. How do you handle 403/404/500 errors?
+Q127. Why do you use flash messages?
+Q128. What if DB init script fails midway?
+Q129. How do you rollback in CLI init-db command?
+Q130. What user experience is shown on timeout?
+Q131. How do you handle invalid date filters?
+Q132. How are invalid numeric inputs handled?
+Q133. How do you handle unsupported attachment upload?
+Q134. How do you avoid app crash on malformed local draft payload?
+Q135. How are no-data states displayed in UI?
+
+====================================================================
+N) Performance and Scalability
+====================================================================
+Q136. Which pages may become slow with large data?
+Q137. How do indexes help current workload?
+Q138. What optimizations can be added for large production scale?
+Q139. Why use joinedload in ORM queries?
+Q140. Where would you add pagination first?
+Q141. What report computations are currently done in memory?
+Q142. How can monthly reports be cached?
+Q143. How can notifications be pushed in real-time?
+Q144. How can you offload auto escalation to scheduler?
+Q145. What is your strategy for database backups?
+
+====================================================================
+O) Testing and Demonstration
+====================================================================
+Q146. What manual test cases did you run?
+Q147. Which role-based scenarios are critical to test?
+Q148. How do you test lifecycle invalid transitions?
+Q149. How do you test reopen limit logic?
+Q150. How do you test authority department restriction?
+Q151. How do you test CSV export correctness?
+Q152. How do you test notification read/unread flow?
+Q153. How do you test session timeout?
+Q154. How would you write automated tests for these flows?
+Q155. Which files would you mock in unit tests?
+
+====================================================================
+P) Deployment and Operations
+====================================================================
+Q156. What environment variables are required?
+Q157. How do you initialize database in a new environment?
+Q158. How do you seed sample data?
+Q159. What production changes are needed before deployment?
+Q160. Is debug mode suitable for production?
+Q161. How would you serve static files in production?
+Q162. How would you configure HTTPS and secure cookies?
+Q163. How do you rotate SECRET_KEY safely?
+Q164. What logs would you monitor in production?
+Q165. How do you plan schema migrations over time?
+
+====================================================================
+Q) Rapid-Fire Definitions
+====================================================================
+Q166. Define CSRF.
+Q167. Define RBAC.
+Q168. Define 3NF.
+Q169. Define ORM.
+Q170. Define SLA.
+Q171. Define soft delete.
+Q172. Define trigger.
+Q173. Define session timeout.
+Q174. Define idempotency (in context of status update).
+Q175. Define eager loading.
+
+====================================================================
+R) Strong Closing Questions (Common Final Viva)
+====================================================================
+Q176. If you had two more weeks, what would you improve first?
+Q177. Which module was most challenging and why?
+Q178. Which design decision are you most confident about?
+Q179. What trade-offs did you make for timeline?
+Q180. How does your project demonstrate software engineering maturity?
+
+Suggested closing answer points:
+- Dual-layer workflow validation (app + DB)
+- Clear role separation
+- Modular blueprint structure
+- Secure defaults and maintainable architecture
+
+End of examiner question bank.

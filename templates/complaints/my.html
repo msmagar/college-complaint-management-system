@@ -1,0 +1,95 @@
+{% extends "layout/base.html" %}
+{% block title %}My Complaints | AMM CMS{% endblock %}
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>My Complaints</h1>
+        <p>Track status, reopen resolved items, and manage pending drafts.</p>
+    </div>
+    <div class="inline-actions">
+        <a href="{{ url_for('student.complaint_new') }}" class="btn btn-primary">+ New Complaint</a>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <h3>Filters</h3>
+    </div>
+    <div class="card-body">
+        <form method="get" class="filters-grid">
+            <input type="search" name="q" value="{{ q or '' }}" placeholder="Search title/code">
+            <select name="status">
+                <option value="">All Statuses</option>
+                {% for status in ['pending','assigned','in_progress','resolved','rejected','escalated','closed'] %}
+                    <option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>{{ status.replace('_', ' ')|title }}</option>
+                {% endfor %}
+            </select>
+            <button class="btn btn-secondary" type="submit">Apply</button>
+        </form>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <h3>Complaint List</h3>
+    </div>
+    <div class="card-body">
+        {% if complaints %}
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Title</th>
+                            <th>Department</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Aging</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for complaint in complaints %}
+                            <tr class="priority-strip priority-{{ complaint.priority }}">
+                                <td>
+                                    {{ complaint.complaint_code or '-' }}
+                                    {% if complaint.is_new %}
+                                        <span class="badge badge-new">NEW</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ complaint.title }}
+                                    {% if complaint.priority == 'high' %}<span class="priority-icon-high" aria-label="High priority">!</span>{% endif %}
+                                </td>
+                                <td>{{ complaint.department.department_name if complaint.department else 'Unassigned' }}</td>
+                                <td>{{ complaint.priority|title }}</td>
+                                <td><span class="badge status-{{ complaint.status }}">{{ complaint.status.replace('_', ' ') }}</span></td>
+                                <td>
+                                    {{ complaint.aging_hours }} hrs
+                                    {% if complaint.is_overdue %}
+                                        <span class="badge status-escalated">Overdue</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="inline-actions">
+                                        <a href="/complaints/{{ complaint.complaint_id }}" class="btn btn-secondary">Open</a>
+                                        {% if complaint.can_edit_by_owner() %}
+                                            <a href="{{ url_for('student.complaint_new', draft_id=complaint.complaint_id) }}" class="btn btn-secondary">Edit</a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">NONE</div>
+                <h3>No complaints found</h3>
+                <p>Try different filters or create a new complaint.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

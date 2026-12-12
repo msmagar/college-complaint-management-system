@@ -1,0 +1,28 @@
+﻿{% extends "layout/base.html" %}
+{% block title %}500 | Server Error{% endblock %}
+{% block content %}
+<section class="card">
+        <div class="card-body empty-state">
+            <div class="empty-icon">500</div>
+            <h2>500 - Server Error</h2>
+            <p>Something went wrong while processing your request.</p>
+            <div class="space-top-sm">
+                <a href="/" class="btn btn-primary">Back to Dashboard</a>
+            </div>
+        </div>
+    </section>
+{% endblock %}
+{% block guest_content %}
+<section class="error-shell">
+    <section class="card error-card">
+        <div class="card-body empty-state">
+            <div class="empty-icon">500</div>
+            <h2>500 - Server Error</h2>
+            <p>Something went wrong while processing your request.</p>
+            <div class="space-top-sm">
+                <a href="/" class="btn btn-primary">Back to Dashboard</a>
+            </div>
+        </div>
+    </section>
+</section>
+{% endblock %}

@@ -1,0 +1,174 @@
+{% extends "layout/base.html" %}
+{% block title %}Complaint {{ complaint.complaint_code or complaint.complaint_id }} | AMM CMS{% endblock %}
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>{{ complaint.title }}</h1>
+        <p>
+            Complaint {{ complaint.complaint_code or complaint.complaint_id }}
+            | Created {{ complaint.created_at.strftime('%Y-%m-%d %H:%M') }}
+        </p>
+    </div>
+    <div class="inline-actions">
+        <span class="badge status-{{ complaint.status }}">{{ complaint.status.replace('_', ' ') }}</span>
+        <span class="badge">{{ complaint.priority|title }}</span>
+        {% if complaint.priority == 'high' %}<span class="priority-icon-high" aria-label="High priority">!</span>{% endif %}
+        {% if current_user.role in ['admin', 'authority'] %}
+            <a class="btn btn-secondary" href="{{ url_for('admin.complaints_page') }}">Admin Complaints</a>
+            <a class="btn btn-secondary" href="{{ url_for('admin.reports_page') }}">Reports</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <div class="stat-title">Aging</div>
+        <div class="stat-value">{{ complaint.aging_hours }}</div>
+        <div class="stat-trend trend-{{ 'down' if complaint.is_overdue else 'up' }}">
+            {{ 'UP' if complaint.is_overdue else 'DOWN' }} {{ 'Overdue' if complaint.is_overdue else 'Within SLA' }}
+        </div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-title">Reopen Usage</div>
+        <div class="stat-value">{{ complaint.reopen_count }}/2</div>
+        <div class="reopen-meter">
+            <span class="reopen-dot {% if complaint.reopen_count >= 1 %}used{% endif %}"></span>
+            <span class="reopen-dot {% if complaint.reopen_count >= 2 %}used{% endif %}"></span>
+        </div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-title">SLA Due</div>
+        <div class="stat-value stat-value-small">
+            {{ complaint.sla_due_at.strftime('%Y-%m-%d %H:%M') if complaint.sla_due_at else '-' }}
+        </div>
+        <div class="stat-trend trend-{{ 'down' if complaint.is_overdue else 'up' }}">
+            {{ 'UP Breached' if complaint.is_overdue else 'DOWN On Track' }}
+        </div>
+    </article>
+</section>
+
+<section class="card priority-strip priority-{{ complaint.priority }}{% if request.args.get('created') == '1' %} newly-created-highlight{% endif %}" {% if request.args.get('created') == '1' %}data-newly-created="1"{% endif %}>
+    <div class="card-header">
+        <h3>Complaint Details</h3>
+    </div>
+    <div class="card-body form-grid">
+        <p><strong>Category:</strong> {{ complaint.category or 'General' }}</p>
+        <p><strong>Department:</strong> {{ complaint.department.department_name if complaint.department else 'Unassigned' }}</p>
+        <p><strong>Description:</strong> {{ complaint.description }}</p>
+        {% if complaint.attachment_path %}
+            <p><strong>Attachment:</strong> <a href="{{ url_for('static', filename=complaint.attachment_path) }}" target="_blank">View File</a></p>
+        {% endif %}
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <h3>Complaint Timeline</h3>
+    </div>
+    <div class="card-body">
+        {% if history %}
+            <div class="timeline">
+                {% for entry in history %}
+                    <article class="timeline-item">
+                        <div><strong>{{ entry.new_status.replace('_',' ')|title }}</strong></div>
+                        <div class="timeline-meta">
+                            {{ entry.changed_at.strftime('%Y-%m-%d %H:%M') }}
+                            | {{ entry.actor.name if entry.actor else 'System' }}
+                        </div>
+                        {% if entry.note %}
+                            <div>{{ entry.note }}</div>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">NONE</div>
+                <p>No timeline events yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+{% if assignments %}
+<section class="card">
+    <div class="card-header"><h3>Assignment Trail</h3></div>
+    <div class="card-body">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Staff</th>
+                        <th>Status</th>
+                        <th>Assigned At</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for assignment in assignments %}
+                        <tr>
+                            <td>{{ assignment.staff.name if assignment.staff else '-' }}</td>
+                            <td><span class="badge status-{{ assignment.status }}">{{ assignment.status.replace('_', ' ') }}</span></td>
+                            <td>{{ assignment.assigned_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>{{ assignment.response or '-' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% if current_user.role in ['student', 'faculty'] and complaint.student_id == current_user.user_id %}
+<section class="card">
+    <div class="card-header"><h3>Actions</h3></div>
+    <div class="card-body">
+        <div class="inline-actions">
+            {% if complaint.can_edit_by_owner() %}
+                <a href="/complaints/new?draft_id={{ complaint.complaint_id }}" class="btn btn-secondary">Edit Complaint</a>
+                <form method="post" action="/complaints/{{ complaint.complaint_id }}/delete">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-danger" type="submit" data-confirm="Delete this complaint from active records?">Delete</button>
+                </form>
+            {% endif %}
+
+            {% if complaint.can_reopen() %}
+                <form method="post" action="/complaints/{{ complaint.complaint_id }}/reopen">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-warning" type="submit" data-confirm="Reopen this complaint?">Reopen</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% if current_user.role in ['student', 'faculty'] and complaint.student_id == current_user.user_id and complaint.status in ['resolved','closed'] %}
+<section class="card">
+    <div class="card-header"><h3>Satisfaction Feedback</h3></div>
+    <div class="card-body">
+        <form method="post" action="/complaints/{{ complaint.complaint_id }}/feedback" class="form-grid form-two-col">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>Rating
+                <select name="rating" required>
+                    {% set current_rating = complaint.feedback.rating if complaint.feedback else 5 %}
+                    {% for n in [5,4,3,2,1] %}
+                        <option value="{{ n }}" {% if current_rating == n %}selected{% endif %}>{{ n }} / 5</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Satisfaction Meter (0-100)
+                <input type="range" min="0" max="100" name="satisfaction_meter" value="{{ complaint.feedback.satisfaction_meter if complaint.feedback else 85 }}">
+            </label>
+            <label class="full-span">Comments
+                <textarea name="comments" maxlength="800">{{ complaint.feedback.comments if complaint.feedback else '' }}</textarea>
+            </label>
+            <div class="form-actions full-span">
+                <button type="submit" class="btn btn-primary">Save Feedback</button>
+            </div>
+        </form>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

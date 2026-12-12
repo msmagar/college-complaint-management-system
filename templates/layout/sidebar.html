@@ -1,0 +1,72 @@
+<aside class="sidebar">
+    <div class="brand">
+        <div class="brand-logo">C</div>
+        <div>
+            <h2>AMM CMS</h2>
+            <p>{{ current_user.role|title }} Workspace</p>
+        </div>
+    </div>
+
+    <nav class="nav-group">
+        <a class="nav-link {% if nav_section == 'dashboard' %}active{% endif %}" href="{{ url_for('student.dashboard') }}">
+            <span class="nav-label">Dashboard</span>
+        </a>
+
+        {% if current_user.role in ['student', 'faculty'] %}
+            <a class="nav-link {% if nav_section == 'complaint_new' %}active{% endif %}" href="{{ url_for('student.complaint_new') }}">
+                <span class="nav-label">New Complaint</span>
+                {% if new_complaint_count > 0 %}
+                    <span class="nav-dot" title="New complaint activity"></span>
+                {% endif %}
+            </a>
+            <a class="nav-link {% if nav_section == 'complaints_my' %}active{% endif %}" href="{{ url_for('student.complaints_my') }}">
+                <span class="nav-label">My Complaints</span>
+            </a>
+        {% endif %}
+
+        {% if current_user.role == 'staff' %}
+            <a class="nav-link {% if nav_section == 'staff_assigned' %}active{% endif %}" href="{{ url_for('staff.assigned_page') }}">
+                <span class="nav-label">Assigned Work</span>
+            </a>
+        {% endif %}
+
+        {% if current_user.role in ['admin', 'authority'] %}
+            <a class="nav-link {% if nav_section == 'admin_complaints' %}active{% endif %}" href="{{ url_for('admin.complaints_page') }}">
+                <span class="nav-label">Admin Complaints</span>
+                {% if new_complaint_count > 0 %}
+                    <span class="nav-dot" title="New complaints in 24h"></span>
+                {% endif %}
+            </a>
+        {% endif %}
+
+        {% if current_user.role == 'admin' %}
+            <a class="nav-link {% if nav_section == 'admin_users' %}active{% endif %}" href="{{ url_for('admin.users_page') }}">
+                <span class="nav-label">Users</span>
+            </a>
+            <a class="nav-link {% if nav_section == 'admin_user_add' %}active{% endif %}" href="{{ url_for('admin.users_add') }}">
+                <span class="nav-label">Add User</span>
+            </a>
+        {% endif %}
+
+        {% if current_user.role in ['admin', 'authority'] %}
+            <a class="nav-link {% if nav_section == 'admin_reports' %}active{% endif %}" href="{{ url_for('admin.reports_page') }}">
+                <span class="nav-label">Reports</span>
+            </a>
+        {% endif %}
+
+        <a class="nav-link {% if nav_section == 'notifications' %}active{% endif %}" href="{{ url_for('notifications.notifications_page') }}">
+            <span class="nav-label">Notifications</span>
+            {% if unread_notification_count > 0 %}
+                <span class="badge badge-new">{{ unread_notification_count }}</span>
+            {% endif %}
+        </a>
+
+        <a class="nav-link {% if nav_section == 'settings' %}active{% endif %}" href="{{ url_for('student.settings_page') }}">
+            <span class="nav-label">Settings</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <a class="btn-logout" href="{{ url_for('auth.logout') }}">Logout</a>
+    </div>
+</aside>

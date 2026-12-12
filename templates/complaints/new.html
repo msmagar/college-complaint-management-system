@@ -1,0 +1,86 @@
+{% extends "layout/base.html" %}
+{% block title %}New Complaint | AMM CMS{% endblock %}
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Submit Complaint</h1>
+        <p>Follow the structured flow: details, context, and submission.</p>
+    </div>
+    <div class="chip-row">
+        <span class="chip">Step 1: Basic Info</span>
+        <span class="chip">Step 2: Description</span>
+        <span class="chip">Step 3: Review & Submit</span>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <h3>{{ "Edit Draft Complaint" if editing_draft else "New Complaint Form" }}</h3>
+    </div>
+    <div class="card-body">
+        <form class="form-grid form-two-col" method="post" enctype="multipart/form-data" id="complaintForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="complaint_id" value="{{ editing_draft.complaint_id if editing_draft else '' }}">
+
+            <label>Title
+                <input
+                    type="text"
+                    name="title"
+                    required
+                    minlength="5"
+                    maxlength="200"
+                    value="{{ editing_draft.title if editing_draft else '' }}"
+                    placeholder="Short complaint summary"
+                >
+            </label>
+
+            <label>Category
+                <input
+                    type="text"
+                    name="category"
+                    list="categorySuggestions"
+                    value="{{ editing_draft.category if editing_draft else '' }}"
+                    placeholder="Type or choose category"
+                >
+                <datalist id="categorySuggestions">
+                    {% for category in categories %}
+                        <option value="{{ category }}"></option>
+                    {% endfor %}
+                </datalist>
+            </label>
+
+            <label>Priority
+                <select name="priority">
+                    {% set existing_priority = editing_draft.priority if editing_draft else 'medium' %}
+                    <option value="low" {% if existing_priority == 'low' %}selected{% endif %}>Low</option>
+                    <option value="medium" {% if existing_priority == 'medium' %}selected{% endif %}>Medium</option>
+                    <option value="high" {% if existing_priority == 'high' %}selected{% endif %}>High</option>
+                </select>
+            </label>
+
+            <label>Attachment (Optional)
+                <input type="file" name="attachment" accept=".png,.jpg,.jpeg,.pdf,.txt,.doc,.docx">
+            </label>
+
+            <label class="full-span">Detailed Description
+                <textarea
+                    name="description"
+                    required
+                    minlength="10"
+                    maxlength="1500"
+                    placeholder="Describe the issue with location, impact, and expected resolution."
+                    data-char-input
+                    data-char-target="complaintDescCounter"
+                >{{ editing_draft.description if editing_draft else '' }}</textarea>
+                <div class="char-counter" id="complaintDescCounter">0 / 1500</div>
+            </label>
+
+            <div class="form-actions full-span">
+                <a href="{{ url_for('student.complaints_my') }}" class="btn btn-secondary">Back</a>
+                <button type="submit" class="btn btn-primary" name="mode" value="submit">Submit Complaint</button>
+                <button type="submit" class="btn btn-warning" name="mode" value="save_draft">Save Draft</button>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

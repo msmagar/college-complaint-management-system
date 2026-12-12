@@ -1,0 +1,25 @@
+@startuml
+!pragma layout smetana
+
+node "User Device" as client {
+  artifact "Web Browser"
+}
+
+node "Web Server (Linux/Windows VM)" as web {
+  artifact "Gunicorn / Flask Runtime"
+  artifact "AMM CMS Application\n(app.py, routes, templates, static)"
+}
+
+node "Database Server" as dbhost {
+  database "PostgreSQL"
+  artifact "Schema + Functions + Triggers"
+}
+
+node "File Storage" as fs {
+  artifact "static/uploads"
+}
+
+client --> web : HTTPS 443
+web --> dbhost : TCP 5432
+web --> fs : local/file I/O
+@enduml

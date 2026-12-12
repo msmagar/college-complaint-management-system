@@ -1,0 +1,109 @@
+@startuml
+!pragma layout smetana
+skinparam linetype ortho
+
+enum UserRole {
+  student
+  faculty
+  staff
+  authority
+  admin
+}
+
+enum ComplaintStatus {
+  pending
+  assigned
+  in_progress
+  resolved
+  rejected
+  escalated
+  closed
+}
+
+class Department {
+  +department_id: int
+  +department_name: str
+  +email: str
+}
+
+class User {
+  +user_id: int
+  +name: str
+  +email: str
+  +role: UserRole
+  +is_active: bool
+  +set_password(password)
+  +check_password(password): bool
+}
+
+class Complaint {
+  +complaint_id: int
+  +complaint_code: str
+  +priority: str
+  +status: ComplaintStatus
+  +reopen_count: int
+  +can_transition_to(new_status): bool
+  +can_edit_by_owner(): bool
+  +can_reopen(): bool
+  +is_overdue(): bool
+  +active_assignment()
+}
+
+class ComplaintAssignment {
+  +assignment_id: int
+  +status: str
+  +is_active: bool
+}
+
+class Feedback
+class Notification
+class ComplaintHistory
+class EscalationLog
+class AuditLog
+
+class AuthRoutes <<Blueprint>> {
+  +login()
+  +register()
+  +logout()
+}
+
+class StudentRoutes <<Blueprint>> {
+  +dashboard()
+  +complaint_new()
+  +complaint_detail()
+  +complaint_feedback()
+}
+
+class StaffRoutes <<Blueprint>> {
+  +assigned_page()
+  +quick_status_update()
+  +bulk_update_status()
+}
+
+class AdminRoutes <<Blueprint>> {
+  +complaints_page()
+  +assign_complaint()
+  +admin_update_status()
+  +users_page()
+  +users_add()
+  +users_edit()
+  +reports_page()
+}
+
+Department "1" -- "0..*" User
+Department "1" -- "0..*" Complaint
+User "1" -- "0..*" Complaint : submits >
+Complaint "1" -- "0..*" ComplaintAssignment
+Complaint "1" -- "0..1" Feedback
+Complaint "1" -- "0..*" Notification
+Complaint "1" -- "0..*" ComplaintHistory
+Complaint "1" -- "0..*" EscalationLog
+User "1" -- "0..*" AuditLog
+
+AuthRoutes ..> User
+StudentRoutes ..> Complaint
+StudentRoutes ..> Feedback
+StaffRoutes ..> ComplaintAssignment
+AdminRoutes ..> Complaint
+AdminRoutes ..> User
+@enduml

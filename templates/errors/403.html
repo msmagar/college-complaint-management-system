@@ -1,0 +1,28 @@
+﻿{% extends "layout/base.html" %}
+{% block title %}403 | Access Denied{% endblock %}
+{% block content %}
+<section class="card">
+    <div class="card-body empty-state">
+        <div class="empty-icon">403</div>
+        <h2>403 - Access Denied</h2>
+        <p>You do not have permission to access this page.</p>
+        <div style="margin-top:12px;">
+            <a href="/" class="btn btn-primary">Go Home</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+{% block guest_content %}
+<section class="error-shell">
+    <section class="card error-card">
+        <div class="card-body empty-state">
+            <div class="empty-icon">403</div>
+            <h2>403 - Access Denied</h2>
+            <p>You do not have permission to access this page.</p>
+            <div class="space-top-sm">
+                <a href="/" class="btn btn-primary">Go Home</a>
+            </div>
+        </div>
+    </section>
+</section>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "layout/base.html" %}
+{% block title %}{{ 'Add User' if form_mode == 'create' else 'Edit User' }} | AMM CMS{% endblock %}
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>{{ 'Add User' if form_mode == 'create' else 'Edit User' }}</h1>
+        <p>{{ 'Create a new user account and assign access role.' if form_mode == 'create' else 'Update user profile, role, and account state.' }}</p>
+    </div>
+    <div class="inline-actions">
+        <a class="btn btn-secondary" href="{{ url_for('admin.users_page') }}">Back to Users</a>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <h3>User Details</h3>
+    </div>
+    <div class="card-body">
+        <form method="post" class="form-grid form-two-col">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label>Name
+                <input
+                    type="text"
+                    name="name"
+                    required
+                    minlength="2"
+                    value="{% if form_values.get('name') is not none %}{{ form_values.get('name') }}{% elif user %}{{ user.name }}{% endif %}"
+                >
+            </label>
+
+            <label>Email
+                <input
+                    type="email"
+                    name="email"
+                    required
+                    value="{% if form_values.get('email') is not none %}{{ form_values.get('email') }}{% elif user %}{{ user.email }}{% endif %}"
+                >
+            </label>
+
+            <label>Role
+                {% set selected_role = form_values.get('role') if form_values.get('role') is not none else (user.role if user else 'student') %}
+                <select name="role" required>
+                    {% for role in role_options %}
+                        <option value="{{ role }}" {% if selected_role == role %}selected{% endif %}>{{ role|title }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label>Department
+                {% set selected_dept = form_values.get('department_id') if form_values.get('department_id') is not none else (user.department_id|string if user and user.department_id else '') %}
+                <select name="department_id">
+                    <option value="">No department</option>
+                    {% for dept in departments %}
+                        <option value="{{ dept.department_id }}" {% if selected_dept == dept.department_id|string %}selected{% endif %}>{{ dept.department_name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            {% if form_mode == 'create' %}
+                <label class="full-span">Password
+                    <input type="password" name="password" required minlength="8">
+                </label>
+            {% else %}
+                <label>Account Status
+                    {% set current_active = form_values.get('is_active') if form_values.get('is_active') is not none else ('true' if user and user.is_active else 'false') %}
+                    <select name="is_active">
+                        <option value="true" {% if current_active == 'true' %}selected{% endif %}>Active</option>
+                        <option value="false" {% if current_active == 'false' %}selected{% endif %}>Inactive</option>
+                    </select>
+                </label>
+                <label>New Password (Optional)
+                    <input type="password" name="new_password" minlength="8" placeholder="Leave blank to keep existing password">
+                </label>
+            {% endif %}
+
+            <div class="form-actions full-span">
+                <a class="btn btn-secondary" href="{{ url_for('admin.users_page') }}">Cancel</a>
+                <button class="btn btn-primary" type="submit">{{ 'Create User' if form_mode == 'create' else 'Save Changes' }}</button>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
